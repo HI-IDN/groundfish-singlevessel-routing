@@ -1,0 +1,59 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "groundfish-singlevessel-routing: code for A Scalable Matheuristic for Routing Capacity-Constrained Groundfish Surveys"
+abstract: >-
+  Data preprocessing, construction heuristics, MIP-based optimization,
+  matheuristic refinement sweep, and plotting tools accompanying the LION 2026
+  paper on routing a single vessel through capacity-constrained groundfish surveys.
+type: software
+version: 1.0.0
+date-released: 2026-12-12
+repository-code: "https://github.com/HI-IDN/groundfish-singlevessel-routing"
+url: "https://hi-idn.github.io/groundfish-singlevessel-routing/"
+keywords:
+  - Groundfish Survey Problem
+  - Multi-trip VRP
+  - Capacitated Routing with Replenishment
+  - Segment-Based Decomposition
+  - Matheuristics
+authors:
+  - family-names: Ingimundardóttir
+    given-names: Helga
+    orcid: "https://orcid.org/0000-0002-2780-3546"
+    affiliation: "University of Iceland, Reykjavík, Iceland"
+  - family-names: Þórisdóttir
+    given-names: Margrét Vala
+    orcid: "https://orcid.org/0009-0006-1468-4003"
+    affiliation: "University of Iceland, Reykjavík, Iceland; Marine and Freshwater Research Institute, Hafnarfjörður, Iceland"
+  - family-names: Elvarsson
+    given-names: Bjarki Þór
+    orcid: "https://orcid.org/0000-0001-5855-1188"
+    affiliation: "Marine and Freshwater Research Institute, Hafnarfjörður, Iceland"
+  - family-names: Rúnarsson
+    given-names: Tómas Philip
+    orcid: "https://orcid.org/0000-0002-1067-7694"
+    affiliation: "University of Iceland, Reykjavík, Iceland"
+preferred-citation:
+  type: conference-paper
+  title: "A Scalable Matheuristic for Routing Capacity-Constrained Groundfish Surveys"
+  authors:
+    - family-names: Ingimundardóttir
+      given-names: Helga
+      orcid: "https://orcid.org/0000-0002-2780-3546"
+    - family-names: Þórisdóttir
+      given-names: Margrét Vala
+      orcid: "https://orcid.org/0009-0006-1468-4003"
+    - family-names: Elvarsson
+      given-names: Bjarki Þór
+      orcid: "https://orcid.org/0000-0001-5855-1188"
+    - family-names: Rúnarsson
+      given-names: Tómas Philip
+      orcid: "https://orcid.org/0000-0002-1067-7694"
+  conference:
+    name: "20th Learning and Intelligent Optimization Conference (LION 20)"
+  collection-title: "Learning and Intelligent Optimization (LION 20)"
+  collection-type: proceedings
+  publisher:
+    name: Springer
+  year: 2026
+  notes: "Accepted. Add the DOI and page range once the LNCS proceedings are published."

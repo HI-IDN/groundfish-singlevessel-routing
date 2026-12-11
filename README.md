@@ -82,6 +82,11 @@ The workflow is file-based:
 
 ## How to Cite
 
+Citation metadata is in [`CITATION.cff`](CITATION.cff), so GitHub's "Cite this repository" button
+works. The web version of the paper is on the
+[`docs` branch](https://github.com/HI-IDN/groundfish-singlevessel-routing/tree/docs) and is published at
+<https://hi-idn.github.io/groundfish-singlevessel-routing/>.
+
 If you use this repository, please cite:
 > Ingimundardóttir et al. (2026), *A Scalable Matheuristic for Routing Capacity-Constrained
 > Groundfish Surveys*, LION Conference.
@@ -106,7 +111,7 @@ Repository Layout
 ├── sol/        # outputs (solutions, logs, plots)
 ├── config/     # solver parameters (YAML)
 ├── R/          # analysis and visualization scripts
-└── docs/       # documentation and experiment summaries
+└── CITATION.cff # citation metadata (GitHub "Cite this repository", Zenodo)
 ```
 
 Prerequisites
