@@ -1,0 +1,3 @@
+[submodule "paper"]
+	path = paper
+	url = https://github.com/HI-IDN/gsp-survey-lion20.git
