@@ -6,6 +6,7 @@ abstract: >-
   matheuristic refinement sweep, and plotting tools accompanying the LION 2026
   paper on routing a single vessel through capacity-constrained groundfish surveys.
 type: software
+license: MIT
 version: 1.0.0
 date-released: 2026-12-12
 repository-code: "https://github.com/HI-IDN/groundfish-singlevessel-routing"

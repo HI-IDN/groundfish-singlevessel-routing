@@ -377,3 +377,7 @@ Notes
 - Long MIP runs can be expensive. Prefer targeted runs over rebuilding or rerunning the full
   pipeline.
 - Route JSON files under `sol/` are normalized into `dat/solution.db` before plotting and result summaries.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
