@@ -30,7 +30,7 @@ Photo: © Marine and Freshwater Research Institute
 
 ![](slides-figs/stations_2023spring.png){.map .nostretch}
 
-::: {.problem-box .fragment}
+::: {.problem-box}
 [The problem]{.box-title}
 
 - **580 trawl stations** around Iceland to visit.
