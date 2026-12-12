@@ -50,6 +50,7 @@ $(i,j)$ is used in the tour.
 Indexed node notation used in the MIP model. The underlying structure is a fully bidirectional graph: all node pairs are connected by dashed gray edges to indicate every feasible arc $(a,b)$ in the waypoint-aware distance matrix. Solid black arrows represent mandatory internal arcs that enforce movement from each start node to its corresponding paired end node (e.g., $2i \rightarrow 2i{+}1$), capturing the directed towing or port-reset structure. Dashed black arrows show an example tour demonstrating how the vessel may travel from the boat start, through a sequence of stations, then to a port, and finally back to the boat end node.
 }
   \label{fig:notation}
+  \Description{Network diagram of the node notation. The vessel is shown as node pair 0 and 1, station i as 2i and 2i+1, station j as 2j and 2j+1, and port k as 2k and 2k+1. Thin gray dashed edges connect all node pairs. Solid black arrows join the two nodes within each pair. Black dashed arrows trace an example tour from the vessel through stations i and j to port k and back to the vessel.}
 \end{figure}
 
 \paragraph{Degree constraints.}
