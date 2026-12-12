@@ -78,11 +78,17 @@
   content: "";
   display: inline-block;
   vertical-align: middle;
-  width: 169px;
-  height: 32px;
+  width: 127px;
+  height: 24px;
   margin-left: 18px;
   background: url("../slides-figs/mfri_footer.svg") no-repeat left center / contain;
 }
 @media (max-width: 575px) {
   .navbar .navbar-brand-logo::after { display: none; }
 }
+
+/* Authors with numbered affiliations, as on the title slide */
+.paper-authors { margin: .5rem 0 1rem; }
+.paper-authors p { margin: 0 0 .5rem; }
+.paper-authors .author { white-space: nowrap; }
+.paper-affiliations { font-size: .9em; color: #555; }
