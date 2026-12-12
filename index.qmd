@@ -51,7 +51,6 @@ format:
     template-partials:
       - _partials/title-metadata.html
     lightbox: true
-    include-after-body: styles/presenter.html
     include-in-header:
       - text: |
           <link rel="icon" type="image/svg+xml" href="img/hi/favicon.svg">
@@ -75,7 +74,7 @@ format:
 
 ::: {.pub-note}
 Accepted at [LION 20, the Learning and Intelligent Optimization Conference](https://lion20.org/).
-Presented in Milan, Italy, on June 18, 2026 by **Margrét Vala Þórisdóttir**.
+Presented in Milan, Italy, on June 18, 2026 by Margrét Vala Þórisdóttir.
 :::
 
 # Introduction

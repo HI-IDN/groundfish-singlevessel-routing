@@ -86,3 +86,19 @@
 @media (max-width: 575px) {
   .navbar .navbar-brand-logo::after { display: none; }
 }
+
+/* Title block: authors, a wide affiliations column, then the year on the right */
+.paper-meta { display: grid; grid-template-columns: max-content 1fr max-content; column-gap: 2rem; margin-bottom: 1rem; }
+.paper-meta p { margin: 0 0 .25rem; }
+.paper-meta .quarto-title-meta-heading { text-transform: uppercase; font-size: .8em; opacity: .8; font-weight: 400; margin-top: 0; }
+.paper-meta > :nth-child(3), .paper-meta > :nth-child(6) { text-align: right; }
+@media (max-width: 767px) {
+  .paper-meta { grid-template-columns: 1fr; grid-auto-flow: row; }
+  .paper-meta > :nth-child(1) { order: 1; }
+  .paper-meta > :nth-child(4) { order: 2; }
+  .paper-meta > :nth-child(2) { order: 3; }
+  .paper-meta > :nth-child(5) { order: 4; }
+  .paper-meta > :nth-child(3) { order: 5; }
+  .paper-meta > :nth-child(6) { order: 6; }
+  .paper-meta > :nth-child(3), .paper-meta > :nth-child(6) { text-align: left; }
+}
