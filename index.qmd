@@ -48,6 +48,7 @@ format:
     toc-title: Contents
     appendix-cite-as: display
     css: styles/article.css
+    lightbox: true
     include-after-body: styles/presenter.html
     include-in-header:
       - text: |
@@ -348,12 +349,28 @@ required port calls are not fixed in advance.
 The no-port variant (NP-MIP) removes all capacity constraints,
 reducing the problem to the classical directed TSP.  
 Solving the full C-MIP over the complete station set corresponds to the
-full-segment case in [Algorithm 1](#alg-1), with time limit
+full-segment case in [Algorithm 1](#algo-1), with time limit
 $L_{N\text{seg}}$.
 
-::: {#alg-1 .algorithm}
-![](figs/alg1.svg){fig-alt="Algorithm 1: General capacity-aware MIP procedure" width="100%"}
-:::
+:::::::: {#algo-1 .algorithm}
+[**Algorithm 1:** General capacity-aware MIP (**C-MIP**) procedure for computing a feasible end-to-end survey tour.]{.alg-caption}
+
+**Input:** *Problem instance*: stations $S$, fixed port-call set $P_{\mathrm{fix}}$, vessel capacity $C$, distances $d_{i,j}$. *Solver controls*: time limit $L_{N\text{seg}}$
+
+**Output:** Best feasible tour found within $L_{N\text{seg}}$
+
+Build the directed graph with paired nodes for the vessel, stations $S$, and instantiated port calls $P_{\mathrm{fix}}$, using waypoint-aware transit distances $d_{i,j}$ for inter-entity arcs and zero cost for intra-entity arcs;
+
+Create the MIP with degree, pair, flow, and capacity constraints;
+
+Enable subtour elimination via callback;
+
+Set solver time limit to $L_{X\text{seg}}$;
+
+Optimize and record the best feasible incumbent;
+
+**return** incumbent tour and objective, if any;
+::::::::
 
 # Matheuristic Framework {#sec-mh}
 
@@ -378,15 +395,65 @@ avoiding the combinatorial difficulty of solving the full C-MIP.
 The full matheuristic consists of two phases: an initialization phase that
 produces an initial ordering construction and segmentation, and an iterative boundary
 improvement phase that repeatedly refines adjacent segment pairs. The overall
-procedure is given in [Algorithm 2](#alg-2). Whenever a boundary is selected
+procedure is given in [Algorithm 2](#algo-2). Whenever a boundary is selected
 during the sweep, the algorithm invokes the local two-segment optimization
-routine in [Algorithm 3](#alg-3). Accepted changes update
+routine in [Algorithm 3](#algo-3). Accepted changes update
 the segmentation and trigger local re-optimization of the affected segments.
 The process terminates once a full sweep yields no improvements.
 
-::: {#alg-2 .algorithm}
-![](figs/alg2.svg){fig-alt="Algorithm 2: Matheuristic boundary-sweep framework" width="100%"}
-:::
+:::::::: {#algo-2 .algorithm}
+[**Algorithm 2:** Matheuristic boundary-sweep framework (**MH**)]{.alg-caption}
+
+**Input:** Stations $S$, ports $P$, capacity $C$, waypoint-aware distances $d_{i,j}$, start/end vessel nodes, initialization mode $\mathsf{InitMode}$, single-segment TSP limit $L_{1\text{seg}}$, two-segment C-MIP limit $L_{2\text{seg}}$
+
+**Output:** Best segmented tour found
+
+**Phase 0: Initialization and baseline**;
+
+Obtain $S_{\mathrm{ord}}$ and initial partition $\mathcal{V}$ using $\mathsf{InitMode}$;
+
+Evaluate each segment in $\mathcal{V}$ using the directed segment-TSP with limit $L_{1\text{seg}}$;
+
+Mark all boundaries as *active*;
+
+**Phase 1: Boundary-sweep improvement**;
+
+[// A sweep is one full traversal of all boundaries in circular order.]{.alg-comment}
+
+**repeat**
+
+::::::: {.alg-block}
+**foreach** boundary $b$ between adjacent segments in tour order **do**
+
+:::::: {.alg-block}
+**if** $b$ is not active **then**
+
+::::: {.alg-block}
+continue
+:::::
+
+**end**
+
+Mark $b$ as inactive;
+
+Call [Algorithm 3](#algo-3) on boundary $b$ using limits $L_{1\text{seg}}$ and $L_{2\text{seg}}$;
+
+**if** boundary changed **then**
+
+::::: {.alg-block}
+Update $\mathcal{V}$;
+
+Mark the modified boundary and its neighboring boundaries as *active*;
+:::::
+
+**end**
+::::::
+
+**end**
+:::::::
+
+**until** no boundary changed in a full sweep;
+::::::::
 
 
 **Initial ordering.** 
@@ -434,11 +501,43 @@ reassign stations between the two segments subject to capacity. A time limit
 $L_{2\text{seg}}$ is imposed and the best incumbent is used; if either resulting segment-TSP fails, the change
 is rejected. 
 The procedure is given in
-[Algorithm 3](#alg-3).
+[Algorithm 3](#algo-3).
 
-::: {#alg-3 .algorithm}
-![](figs/alg3.svg){fig-alt="Algorithm 3: Optimize boundary capacity" width="100%"}
-:::
+:::::::: {#algo-3 .algorithm}
+[**Algorithm 3:** Optimize Boundary Capacity (C-MIP subroutine in MH)]{.alg-caption}
+
+**Input:** Boundary $b$ between segments $S_L$ and $S_R$, boundary port $p$, capacity $C$, single-segment TSP limit $L_{1\text{seg}}$, two-segment C-MIP limit $L_{2\text{seg}}$
+
+**Output:** Updated segments $S_L', S_R'$ if improved; otherwise unchanged
+
+**Boundary setup:** Set $S_{2\text{seg}} = S_L \cup S_R$;
+
+Fix start and end nodes around $S_{2\text{seg}}$ and enforce exactly one visit to $p$;
+
+Solve the two-segment C-MIP ([Algorithm 1](#algo-1)) on $S_{2\text{seg}}$ with time limit $L_{2\text{seg}}$;
+
+Extract tentative segments $S_L'$ and $S_R'$ from the resulting C-MIP tour;
+
+Re-optimize each tentative segment using a directed segment-TSP with $L_{1\text{seg}}$;
+
+**if** either segment-TSP fails **then**
+
+::::: {.alg-block}
+**return** no change;
+:::::
+
+**end**
+
+**if** $d(S_L') + d(S_R') < d(S_L) + d(S_R)$ **then** [/\* improvement \*/]{.alg-comment}
+
+::::: {.alg-block}
+**return** updated segments $S_L', S_R'$;
+:::::
+
+**end**
+
+**return** no change;
+::::::::
 
 
 **Sweep and termination.** 

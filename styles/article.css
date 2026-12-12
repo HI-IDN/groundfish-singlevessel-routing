@@ -50,8 +50,25 @@
 }
 
 /* Paper floats: figures and algorithms keep the white background of the PDF */
-.algorithm, .quarto-float img[src$=".svg"] { background: #fff; }
-.algorithm { margin: 1.5rem 0; }
+.quarto-float img[src$=".svg"] { background: #fff; }
+.algorithm { margin: 1.5rem 0; border-top: 2px solid #10099F; border-bottom: 2px solid #10099F; font-size: .92em; }
+.algorithm p { margin: .25rem 0; }
+.algorithm .alg-caption { display: block; border-bottom: 1px solid #10099F; padding: .35rem 0; }
+.algorithm .alg-block { margin-left: .2rem; padding-left: 1.3rem; border-left: 1px solid #999; }
+.algorithm .alg-comment { color: #666; }
 .paper-table { font-size: .8rem; }
 .paper-table th { text-align: center; }
 .paper-table tr.group td { border-top: 2px solid #10099F; }
+
+/* Site title centred in the header; logo stays left, links right */
+@media (min-width: 992px) {
+  .navbar .navbar-container { position: relative; }
+  .navbar .navbar-brand-container { position: static; }
+  .navbar .navbar-brand-container a:has(.navbar-title) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+  }
+}

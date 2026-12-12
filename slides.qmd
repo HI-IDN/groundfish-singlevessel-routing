@@ -8,37 +8,34 @@ format:
     logo: img/hi/hi_named_logo-en.svg
     footer: "LION20, Milan · June 18, 2026"
     css: styles/slides.css
+    lightbox: true
 ---
 
-## A Scalable Matheuristic for Routing<br>Capacity-Constrained Groundfish Surveys {.title-slide .deck-title background-image="slides-figs/ship.jpg" background-opacity="0.4"}
+## A Scalable Matheuristic for Routing<br>Capacity-Constrained Groundfish Surveys {.title-slide .deck-title background-image="slides-figs/ship.jpg" data-state="hide-logo"}
 
-Helga Ingimundardóttir, **Margrét Vala Þórisdóttir**,<br>
-Bjarki Þór Elvarsson, Tómas Philip Rúnarsson
+:::: {.deck-authors}
+Helga Ingimundardóttir^1^, **Margrét Vala Þórisdóttir**^1,2^,<br>
+Bjarki Þór Elvarsson^2^, Tómas Philip Rúnarsson^1^
 
-University of Iceland | Marine and Freshwater Research Institute
+^1^ University of Iceland, ^2^ Marine and Freshwater Research Institute
 
 LION20, Milan — June 18, 2026
-
-::: {.mfri}
-![](slides-figs/logo_ens.png){height="60"}
-:::
+::::
 
 ::: {.photo-credit}
 Photo: © Marine and Freshwater Research Institute
 :::
 
-## The problem
+## The problem {.problem-slide}
 
-::: {.columns}
-::: {.column width="60%"}
+![](slides-figs/stations_2023spring.png){.map .nostretch}
+
+::: {.problem-box .fragment}
+[The problem]{.box-title}
+
 - **580 trawl stations** around Iceland to visit.
 - Mandatory port returns to unload catch.
 - The full MIP doesn't find a feasible solution in a week.
-:::
-
-::: {.column width="40%"}
-![](slides-figs/stations_2023spring.png){width="100%"}
-:::
 :::
 
 ## Three sources of intractability
@@ -50,36 +47,24 @@ Photo: © Marine and Freshwater Research Institute
 - Port returns are part of the routing structure
     - Which port, how many visits and when are all part of the optimization
 
-## Background
+## Background {.background-slide background-image="slides-figs/troll.jpg" background-size="auto calc(100% - 56px)" background-position="right top"}
 
-::: {.columns}
-::: {.column width="60%"}
+::: {.background-text}
 - Iceland's spring groundfish survey is critical for monitoring fish stock abundance and supporting sustainable fisheries management.
 - In our single-vessel case study: 580 stations, 23 candidate ports and a capacity of 45 tonnes.
 - Goal: minimize total transit distance while keeping every trip capacity-feasible.
 :::
 
-::: {.column width="40%"}
-![](slides-figs/troll.jpg){.tall}
-:::
-:::
-
-::: {.photo-credit}
-Photo: © Marine and Freshwater Research Institute
+::: {.troll-credit}
+Photo: © MFRI
 :::
 
-## The key idea
+## The key idea {.map-slide background-image="slides-figs/segmentation_map_crop.png" background-size="auto calc(100% - 56px)" background-position="right top"}
 
-::: {.columns}
-::: {.column width="55%"}
+::: {.map-text}
 - Capacity forces the tour into segments separated by port calls.
 - Any segment between two port calls is independently capacity-feasible.
 - We can re-optimize across a single port-call boundary without breaking capacity feasibility anywhere else in the tour.
-:::
-
-::: {.column width="45%"}
-![](slides-figs/segmentation_map.png){width="100%"}
-:::
 :::
 
 ## The capacitated MIP
@@ -103,31 +88,31 @@ Photo: © Marine and Freshwater Research Institute
 :::
 
 ::: {.column width="45%"}
-![](slides-figs/fyrir.png){.half}
+![](slides-figs/fyrir_sq.png){.half}
 
-![](slides-figs/efitr.png){.half}
+![](slides-figs/efitr_sq.png){.half}
 :::
 :::
 
-## Results
-
-- Improvement of 293.5 nm which is about 24-37 hours of steaming
+## Results {.results-slide}
 
 ::: {.columns .routes}
 ::: {.column width="50%"}
-**Initial route**<br>4335.18 nm
+**Initial route** 4335.18 nm
 
-![](slides-figs/before.svg){.route}
+![](slides-figs/before.svg){.route .nostretch}
 :::
 
 ::: {.column width="50%"}
-**Refined route**<br>4041.68 nm
+**Refined route** 4041.68 nm
 
-![](slides-figs/after.svg){.route}
+![](slides-figs/after.svg){.route .nostretch}
 :::
 :::
 
-::: {.photo-caption}
+::: {.route-notes}
+Improvement of 293.5 nm which is about 24-37 hours of steaming
+
 Each color is a capacity-feasible segment, red squares mark port calls.
 :::
 
@@ -169,8 +154,4 @@ MH is a local improvement operator. Weak starts get bigger relative gains, stron
 
 ::: {.thanks}
 **Thank you!**
-:::
-
-::: {.mfri}
-![](slides-figs/logo_ens.png){height="60"}
 :::
