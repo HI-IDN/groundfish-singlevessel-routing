@@ -72,3 +72,17 @@
     margin: 0;
   }
 }
+
+/* MFRI logo in the header, next to the HÍ logo */
+.navbar .navbar-brand-logo::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 169px;
+  height: 32px;
+  margin-left: 18px;
+  background: url("../slides-figs/mfri_footer.svg") no-repeat left center / contain;
+}
+@media (max-width: 575px) {
+  .navbar .navbar-brand-logo::after { display: none; }
+}
