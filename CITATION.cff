@@ -8,6 +8,7 @@ abstract: >-
 type: software
 license: MIT
 version: 1.0.0
+doi: 10.5281/zenodo.25105679
 date-released: 2026-12-12
 repository-code: "https://github.com/HI-IDN/groundfish-singlevessel-routing"
 url: "https://hi-idn.github.io/groundfish-singlevessel-routing/"
