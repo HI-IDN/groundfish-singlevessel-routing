@@ -48,6 +48,8 @@ format:
     toc-title: Contents
     appendix-cite-as: display
     css: styles/article.css
+    template-partials:
+      - _partials/title-metadata.html
     lightbox: true
     include-after-body: styles/presenter.html
     include-in-header:
