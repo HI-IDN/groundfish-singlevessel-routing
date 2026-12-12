@@ -1,5 +1,7 @@
 # Repository Overview
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25105679.svg)](https://doi.org/10.5281/zenodo.25105679)
+
 This repository accompanies the paper  
 **_A Scalable Matheuristic for Routing Capacity-Constrained Groundfish Surveys_**  
 (Ingimundardóttir et al., LION 2026).
@@ -98,6 +100,20 @@ If you use this repository, please cite:
   booktitle = {Learning and Intelligent Optimization Conference (LION)},
   year      = {2026},
   note      = {Accepted for publication},
+}
+```
+
+To cite the code itself, use the archived release on Zenodo,
+[10.5281/zenodo.25105679](https://doi.org/10.5281/zenodo.25105679):
+
+```bib
+@software{Ingimundardottir2026code,
+  author    = {Ingimundardóttir, Helga and Þórisdóttir, Margrét Vala and Elvarsson, Bjarki Þór and Rúnarsson, Tómas Philip},
+  title     = {groundfish-singlevessel-routing: code for A Scalable Matheuristic for Routing Capacity-Constrained Groundfish Surveys},
+  version   = {1.0.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25105679},
 }
 ```
 
