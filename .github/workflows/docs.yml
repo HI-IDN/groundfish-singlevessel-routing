@@ -26,21 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
+      - uses: quarto-dev/quarto-actions/setup@v2
 
       - uses: actions/configure-pages@v5
 
-      - name: Install Zensical
-        run: pip install zensical==0.0.37
-
-      - name: Build site
-        run: zensical build --clean
+      - name: Render site
+        run: quarto render
 
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: _site
 
       - uses: actions/deploy-pages@v4
         id: deployment

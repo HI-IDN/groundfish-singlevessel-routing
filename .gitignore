@@ -99,9 +99,14 @@ env/
 dat/gsp.db
 dat/solution.db
 
-# Generated site files from zensical build
-site/
 sol/*/*_frames/
 
 # Log files
 *.log
+
+# Quarto output
+_site/
+.quarto/
+**/*.quarto_ipynb
+
+/.quarto/

@@ -1,0 +1,30 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - slides.qmd
+  resources:
+    - paper.pdf
+
+website:
+  title: "Groundfish Survey Routing"
+  site-url: "https://hi-idn.github.io/groundfish-singlevessel-routing/"
+  favicon: img/hi/favicon.svg
+  navbar:
+    title: "Groundfish Survey Routing"
+    logo: img/hi/hi_named_logo-en.svg
+    logo-alt: "University of Iceland"
+    background: primary
+    right:
+      - text: Slides
+        href: slides.html
+      - text: PDF
+        href: paper.pdf
+      - text: LION 20
+        href: https://lion20.org/
+      - icon: github
+        href: https://github.com/HI-IDN/groundfish-singlevessel-routing
+        aria-label: GitHub
+  page-footer:
+    center: "© 2026 Helga Ingimundardóttir et al."

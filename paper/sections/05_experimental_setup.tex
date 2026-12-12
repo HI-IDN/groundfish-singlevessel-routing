@@ -1,0 +1,78 @@
+\section{Experimental Setup}\label{sec:exp}
+
+\paragraph{Data and instance summary.}
+The data come from the 2023 spring groundfish survey conducted by the Icelandic
+Marine and Freshwater Research Institute \cite{jonsdottir_stofnmaelingar_2023}. 
+The instance contains $n=580$ trawling stations and $|P|=23$ ports, with
+$7$ repeated port visits. The full dataset also includes 133 waypoint nodes
+and 4 survey vessels. For simplicity, all experiments consider a single vessel,
+\textit{Árni Friðriksson}, based in Hafnarfjörður with capacity
+$C=45$~tonnes.
+
+In total, the instance contains $n'=604$ entities (stations, ports, and vessel),
+corresponding to 1208 nodes in the paired representation. Station catch values
+$a_j$ are expected catches derived from historical time series. The total catch
+is 528~tonnes, implying a minimum of
+$N_{\min}=12$ capacity-feasible segments.
+
+Distances $d_{i,j}$ are waypoint-aware shortest-path distances computed with
+Dijkstra's algorithm, rerouting land-crossing arcs via waypoint nodes. The
+cumulative haul distance across all stations is fixed at 2242.85~nm and does
+not depend on routing decisions. Consequently, the optimization focuses on
+minimizing transit distance between stations and ports.
+
+
+
+\paragraph{Port configuration.}
+The C-MIP uses a fixed port list $P_{\text{fix}}$ is set here to match the port
+structure of the 2023 survey, and requires $N=13$ segments. 
+In contrast, the matheuristic selects ports dynamically from the unique candidate set~$P$.
+
+\paragraph{Experimental scenarios.}
+We evaluate three model classes. The NP-MIP is a no-port directed TSP
+over all stations and provides both an optimal port-free routing and a
+theoretical lower bound on achievable distance. The C-MIP is the full
+capacitated MIP using the fixed port set $P_{\text{fix}}$. Finally, the MH variants implement the
+proposed matheuristic, which applies the C-MIP only to small two-segment
+subproblems and differs solely in the initialization strategy used to construct
+the initial station ordering. All experimental configurations are summarized in
+\cref{tab:variant-notation}.
+
+\paragraph{Initialization strategies.}
+The MH experiments consider four alternative constructions of the initial
+station ordering. The NN (nearest-neighbor) strategy repeatedly selects
+the closest feasible unvisited station, inserting ports when capacity is
+exceeded; it is extremely fast but can produce noisy segmentations. The
+CI (cheapest insertion) strategy grows a tour by inserting at each step
+the station that causes the smallest marginal increase in the length of tour that results in
+smoother orderings while remaining lightweight \cite{rosenkrantz1977}. 
+The GE (greedy edge)
+strategy follows a Kruskal-like process, adding the shortest admissible edges
+while avoiding premature subtours before inserting ports \cite{kruskal1956}; it
+is often competitive but sometimes less stable than CI. Finally, the
+OPT initialization derives an optimal no-port directed TSP (via NP-MIP)
+and then inserts ports to satisfy capacity, giving high-quality orderings at
+higher computational cost.
+
+\paragraph{MIP and solver parameters.}
+All models are solved with Gurobi~13~\cite{gurobi}. Even with a long
+time limit ($L_{N\text{seg}} = 7$~days), the full C-MIP on the complete
+dataset produces no feasible solution. In contrast, the baseline NP-MIP
+solves in under 4 hours.
+The single-segment directed TSP subproblems are solved without explicit
+time limits (i.e., $L_{1\text{seg}}=\infty$). In
+practice, these solves are computationally inexpensive, with mean
+runtime 8.5~s and maximum runtime 88.2~s across 52 solves.
+The two-segment C-MIP refinement subproblems constitute the primary
+computational bottleneck of the MH framework. We evaluate a
+range of limits
+\[
+L_{2\text{seg}} \in \{10,30,60,120,180,240,300,600\}\text{ seconds},
+\]
+ranging from very short refinement budgets to more computationally
+intensive runs, to evaluate trade-offs between runtime,
+solution quality, and robustness.
+
+\paragraph{Matheuristic parameters.}
+Boundary updates consider only the immediate neighbors, although larger neighborhoods would also be possible. After each accepted change, the two affected segments are re-solved
+via the directed segment-TSP. 

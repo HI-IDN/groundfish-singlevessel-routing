@@ -1,0 +1,725 @@
+---
+title: "A Scalable Matheuristic for Routing Capacity-Constrained Groundfish Surveys"
+author:
+  - name: "Helga Ingimundardóttir"
+    orcid: "0000-0002-2780-3546"
+    email: "helgaingim@hi.is"
+    affiliations:
+      - name: "University of Iceland, Reykjavík, Iceland"
+  - name: "Margrét Vala Þórisdóttir"
+    orcid: "0009-0006-1468-4003"
+    email: "margret.vala.thorisdottir@hafogvatn.is"
+    affiliations:
+      - name: "University of Iceland, Reykjavík, Iceland"
+      - name: "Marine and Freshwater Research Institute, Hafnarfjörður, Iceland"
+  - name: "Bjarki Þór Elvarsson"
+    orcid: "0000-0001-5855-1188"
+    email: "bjarki.elvarsson@hafogvatn.is"
+    affiliations:
+      - name: "Marine and Freshwater Research Institute, Hafnarfjörður, Iceland"
+  - name: "Tómas Philip Rúnarsson"
+    orcid: "0000-0002-1067-7694"
+    email: "tpr@hi.is"
+    affiliations:
+      - name: "University of Iceland, Reykjavík, Iceland"
+date: "2026"
+date-format: "YYYY"
+abstract: |
+  Bottom trawl groundfish surveys are planned around a fixed set of sampling stations, but the order of visits and the timing of port returns strongly affect total travel distance and operational feasibility. Although mixed-integer programming (MIP) models can encode capacity and port-call constraints directly, solving the full model to optimality is often impractical at realistic scales. We propose a matheuristic that combines fast tour construction with repeated calls to a time-limited capacity MIP subproblem. Starting from an initial segmented tour, the algorithm iteratively examines boundaries between adjacent segments separated by a port visit and solves a restricted two-segment capacity MIP on the union of stations in the two segments, with fixed endpoints and a single intermediate port call. The MIP reallocates stations between the two segments subject to capacity, and the best incumbent found within a time limit is accepted if it improves total distance. We evaluate the approach under four initialization strategies and a range of MIP time limits. Across scenarios, the method consistently improves baseline plans and provides a fast, reproducible tool for strategic planning and scenario comparison. These results suggest that restricted-MIP local improvement is an effective mechanism for producing high-quality survey routes under realistic operational constraints.
+keywords:
+  - Groundfish Survey Problem
+  - Multi-trip VRP
+  - Capacitated Routing with Replenishment
+  - Segment-Based Decomposition
+  - Matheuristics
+bibliography: references.bib
+csl: lncs-numeric.csl
+link-citations: true
+number-sections: true
+crossref:
+  chapters: false
+citation:
+  type: paper-conference
+  container-title: "Learning and Intelligent Optimization (LION 20)"
+  issued: "2026"
+  url: https://lion20.org/papers/69.pdf
+format:
+  haskoli-islands-html:
+    toc-title: Contents
+    appendix-cite-as: display
+    css: styles/article.css
+    include-after-body: styles/presenter.html
+    include-in-header:
+      - text: |
+          <link rel="icon" type="image/svg+xml" href="img/hi/favicon.svg">
+    other-links:
+      - text: PDF (local copy)
+        icon: file-pdf
+        href: paper.pdf
+      - text: PDF at LION 20
+        icon: file-pdf
+        href: https://lion20.org/papers/69.pdf
+      - text: Presentation slides
+        icon: easel
+        href: slides.html
+      - text: LION 20 conference
+        icon: globe
+        href: https://lion20.org/
+      - text: Code and data
+        icon: github
+        href: https://github.com/HI-IDN/groundfish-singlevessel-routing
+---
+
+::: {.pub-note}
+Accepted at [LION 20, the Learning and Intelligent Optimization Conference](https://lion20.org/).
+Presented in Milan on June 18, 2026 by **Margrét Vala Þórisdóttir**.
+
+[Slides](slides.html) · [PDF (local copy)](paper.pdf) · [PDF at the conference site](https://lion20.org/papers/69.pdf) · [Code and data](https://github.com/HI-IDN/groundfish-singlevessel-routing)
+:::
+
+# Introduction
+
+Bottom trawl groundfish surveys require visiting a set of sampling stations while respecting operational constraints such as limited onboard capacity, time, and cost. Even when station locations are fixed, the order of visits and the timing of port returns directly influence survey feasibility and efficiency. A method that can generate good survey routes quickly is therefore valuable for both survey planning and survey design.
+
+From an optimization perspective, these decisions couple routing and capacity in a way that makes exact mixed-integer programming (MIP) approaches computationally challenging at realistic scales. Matheuristics address this difficulty by combining mathematical programming with heuristic search [@boschetti_matheuristics_2023], often using MIP subproblems to improve a larger solution [@boschetti_matheuristics_2022].
+
+This idea appears in several forms in the literature. Fan et al. use a MIP model as a local search operator, repeatedly re-optimizing a selected subset of decisions [@fan_matheuristic_2024]. Dell'Amico et al. follow a similar strategy, solving MIP subproblems within a heuristic loop and, when needed, imposing a time limit and accepting the best incumbent returned by the solver [@dellamico_matheuristic_2020]. This use of time-limited MIP calls--leveraging the best solution found rather than requiring full optimality--is a key ingredient shared with our approach.
+
+Building on these ideas, we introduce a scalable matheuristic for routing capacity-constrained groundfish surveys. Starting from a feasible segmented route, the method applies short, targeted MIP refinements to adjust segment boundaries under vessel capacity. Improvements are accepted whenever found, and the process repeats until no further gains arise. The approach provides a fast and practical baseline planning tool for survey design and scenario evaluation.
+
+@sec-problem describes the survey-routing problem, and @sec-mip presents the capacity-aware MIP model. Because solving this full end-to-end MIP is computationally prohibitive at operational scale, @sec-mh introduces the scalable matheuristic that effectively addresses the problem. Finally, @sec-exp and @sec-results report the experimental setup and results, followed by discussion and conclusions.
+
+# Groundfish Survey Problem {#sec-problem}
+
+
+Groundfish surveys provide critical information on the abundance,
+distribution, and biological characteristics of fish stocks and serve as
+the empirical foundation for sustainable harvest management. In Iceland,
+these surveys have followed a fixed-station sampling design since 1985, with the same set of trawl stations revisited annually in the spring to
+maintain a consistent long-term time series [@ingibjorg_g_jonsdottir_manual_2025]. This design aligns with
+established statistical principles for monitoring population trends
+[@kimura2006review], while also reflecting the operational continuity
+of the Icelandic survey program. 
+
+For a survey with a given set of stations, the survey leader must determine an
+efficient routing plan for one or more vessels tasked with visiting and
+towing at each station. We refer to this routing task as the
+Groundfish Survey Problem (GSP). The problem is shaped by regulatory and
+operational constraints. During the survey, some of the catch is retained in order to be sold upon landing. As a result, vessels must
+periodically return to designated ports to unload because vessel hold capacity is limited. In practice, unloading occurs at regular intervals (typically
+within five days of operations), embedding mandatory port calls into the
+routing plan.
+
+The amount of fish caught at each station is uncertain and can vary
+substantially from year to year. Therefore, routing plans must be robust
+to variability in catch volumes, ensuring that capacity constraints are
+not violated while still maintaining survey coverage. When multiple
+vessels operate simultaneously, the stations must be partitioned between them
+in a way that respects their capacities and schedules.
+
+Each trawl station is defined by two tow endpoints, and feasible tow
+directions may be limited by local bathymetry, prevailing weather, or
+vessel-specific operational constraints. Consequently, travel between
+stations is directional: distances from station A to station B may differ
+from those from B to A. Naïve point-to-point paths can also cross land;
+to prevent this, we compute waypoint-aware distances that reroute any
+invalid land-crossing arcs through intermediate waypoints. These
+corrected, direction-aware distances serve as inputs to both the
+MIP model and the matheuristic developed for
+large-scale routing.
+
+Prior research has examined this routing task through both early
+genetic-algorithm formulations of the GSP
+[@jonsson1996optimizing] and more recent interactive evolutionary
+reoptimization approaches for dynamic survey planning [@tpr2025].
+
+In general, the problem involves the following. 
+(i) a large number of geographically distributed stations, (ii) direction-dependent travel and towing constraints and (iii) regulatory requirements that impose periodic port returns due to mandatory retention and finite vessel capacity.
+
+# Capacity-Aware MIP Model {#sec-mip}
+
+
+The survey-routing problem shares features with multi-trip vehicle routing problems 
+(VRP), since capacity limitations force repeated returns to port. At the same time, 
+it differs from classical VRP formulations because all stations must be visited 
+exactly once and the solution forms a single directed tour with capacity-induced 
+segment breaks. In effect, the problem is a hybrid between a multi-trip VRP and a 
+directed traveling salesman problem (TSP) with mandatory unloads.
+
+
+
+**Node representation.** 
+We represent the GSP as a directed tour over a unified paired-node graph.
+Each physical entity (vessel, station, or port) is modeled by paired nodes
+$(2i,2i+1)$ connected by a mandatory internal arc, where each node
+corresponds to a geographic coordinate
+$(\mathrm{lat}_i,\mathrm{lon}_i)$.
+Let $n'$ denote the total number of paired entities. 
+The vessel pair $(0,1)$ defines the start and end of the tour,
+respectively.
+Stations occupy paired nodes $\{2,\ldots,2n+1\}$, and 
+port nodes occupy the remaining paired nodes $\{2n+2,\ldots,2n'-1\}$.
+
+For stations, the paired nodes correspond to distinct tow endpoints,
+allowing the model to select towing direction explicitly. For ports and
+the vessel, the paired nodes are dummy entry/exit nodes sharing identical
+coordinates. This preserves a uniform directed routing structure across
+all node types.
+
+
+
+**Parameters.** 
+Let $S$ denote the set of survey stations, with $n=|S|$, and let $P$
+denote the physical set of candidate ports. Since each paired port node
+in the MIP graph can appear only once in the tour, repeated port visits
+are represented by duplicating nodes in the fixed port-call set
+$P_{\mathrm{fix}}$. 
+The total number of paired entities is therefore given by
+$n' = 1 + |S| + |P_{\mathrm{fix}}|$.
+
+Let $C$ denote the catch capacity of the vessel, and let $d_{i,j}$
+denote the waypoint-aware transit distance between nodes $i$ and $j$.
+Since haul distances are fixed across all feasible solutions, internal
+paired arcs are assigned zero cost, i.e.,
+$d_{2i,2i+1}=d_{2i+1,2i}=0$ for all paired nodes.
+
+
+
+**Decision variables.**  
+The binary decision variable $x_{i,j}\in\{0,1\}$ indicates whether arc
+$(i,j)$ is used in the tour.
+
+
+::: {#fig-notation}
+![](figs/notation.svg){width="85%"}
+
+Indexed node notation used in the MIP model. The underlying structure is a fully bidirectional graph: all node pairs are connected by dashed gray edges to indicate every feasible arc $(a,b)$ in the waypoint-aware distance matrix. Solid black arrows represent mandatory internal arcs that enforce movement from each start node to its corresponding paired end node (e.g., $2i \rightarrow 2i{+}1$), capturing the directed towing or port-reset structure. Dashed black arrows show an example tour demonstrating how the vessel may travel from the boat start, through a sequence of stations, then to a port, and finally back to the boat end node.
+:::
+
+
+
+
+**Degree constraints.** 
+To ensure the solution forms a single tour that visits every node exactly
+once, each node has one incoming and one outgoing arc:
+
+$$
+\begin{align}
+\sum_{i \in \{0,\ldots,2n'-1\}} x_{i,j} &= 1
+  && \forall j \in \{0,\ldots,2n'-1\}
+  \tag{in-degree} \\
+  \sum_{i \in \{0,\ldots,2n'-1\}} x_{j,i} &= 1
+  && \forall j \in \{0,\ldots,2n'-1\}
+  \tag{out-degree}
+\end{align}
+$$
+
+These constraints imply that each instantiated port-call node in
+$P_{\mathrm{fix}}$ is visited exactly once.
+
+
+
+
+**Direction choice.** 
+For each paired-node structure $(2i,2i+1)$ we enforce
+
+$$
+x_{2i,2i+1} + x_{2i+1,2i} = 1
+  \qquad \forall i \in \{1,\ldots,n'-1\}.
+  \tag{pair}
+$$
+
+For station pairs, this constraint selects the towing direction. For
+port and vessel pairs, it enforces traversal through the dummy entry/exit pair.
+
+
+
+**Objective.** 
+We minimize total distance over the selected arcs:
+
+$$
+\min \sum_{\substack{i \in \{0,\ldots,2n'-1\} \\ j \in \{0,\ldots,2n'-1\}}}
+  d_{i,j} \, x_{i,j}.
+  \tag{objective}
+$$
+
+Because intra-entity arcs are assigned zero cost, the objective reflects
+only inter-entity transit distance.
+
+
+
+**Subtour elimination.** 
+Without connectivity constraints, the tour can split into subtours. We add cuts via callbacks: for any subtour arc set $\mathcal{P}\!$,
+
+$$
+\sum_{(i,j)\in\mathcal{P}} x_{i,j} \le |\mathcal{P}| - 1.
+  \tag{subtour elimination}
+$$
+
+This prevents disconnected cycles and yields a single connected tour.
+
+
+
+**Capacity and catch flow.** 
+To enforce capacity and represent cumulative catch carried along the tour, we
+use directed flow variables $w_{i,j}$ for the load on arc $(i,j)$, and
+$v_{i,j}$ for catch injected at station endpoints on the internal arc. Before
+presenting constraints, note that $w_{i,j}$ must respect both direction and
+capacity and propagates the load forward along selected arcs.
+
+
+
+**Flow conservation at stations.** 
+For each station $j \in \{1,\ldots,n\}$, we enforce conservation at both
+endpoints:
+
+$$
+\begin{align}
+\sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j+1\}} w_{k,2j} + v_{2j,2j+1}
+  &= w_{2j,2j+1}, \notag \\
+  \sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j\}} w_{k,2j+1} + v_{2j+1,2j}
+  &= w_{2j+1,2j}.
+  \tag{flow conservation}
+\end{align}
+$$
+
+The station catch injected on the internal arc satisfies
+
+$$
+v_{2j,2j+1} + v_{2j+1,2j} = a_j.
+  \tag{station expected catch}
+$$
+
+
+
+
+**Flow transfer after towing.** 
+After completing the tow, the accumulated load must transfer to the next arc
+in the tour:
+
+$$
+\begin{align}
+w_{2j,2j+1} &= \sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j,2j+1\}}
+  w_{2j+1,k}, \notag \\
+  w_{2j+1,2j} &= \sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j,2j+1\}}
+  w_{2j,k}.
+  \tag{flow transfer}
+\end{align}
+$$
+
+These equalities propagate the accumulated catch from a station to the next
+arc.
+
+
+
+**Port unload.** 
+At ports, the vessel unloads before leaving. For each port
+$k \in \{n+1,\ldots,n'-1\}$ and each of its nodes $p \in \{2k,2k+1\}$:
+
+$$
+\sum_{j \in \{0,\ldots,2n'-1\}} w_{p,j} = 0.
+  \tag{port reset}
+$$
+
+
+
+
+**Capacity bounds.** 
+Capacity is enforced by
+
+$$
+w_{i,j} \le C \, x_{i,j}, \qquad v_{i,j} \le C \, x_{i,j}.
+  \tag{capacity}
+$$
+
+Together with the port reset constraints, this forces a return to port once the
+accumulated catch approaches capacity.
+
+
+
+**Discussion and complexity.** 
+The full formulation presented here, which we refer to as the
+C-MIP (capacity-aware MIP), extends classical
+flow-based subtour-elimination models for the TSP [@cook2011traveling] by
+incorporating directed towing, load propagation, mandatory port resets, and a
+vessel capacity constraint. These additions substantially increase
+computational difficulty, especially when port choices and the number of
+required port calls are not fixed in advance. 
+The no-port variant (NP-MIP) removes all capacity constraints,
+reducing the problem to the classical directed TSP.  
+Solving the full C-MIP over the complete station set corresponds to the
+full-segment case in [Algorithm 1](#alg-1), with time limit
+$L_{N\text{seg}}$.
+
+::: {#alg-1 .algorithm}
+![](figs/alg1.svg){fig-alt="Algorithm 1: General capacity-aware MIP procedure" width="100%"}
+:::
+
+# Matheuristic Framework {#sec-mh}
+
+
+
+We model a tour as an ordered list of capacity-feasible segments separated by
+ports. Let $C$ denote vessel capacity. Each segment is a directed path that
+begins at a port (or the vessel's start location), visits a subset of stations
+whose accumulated expected catch remains below $C$, and ends at the next port
+where the vessel unloads.
+
+The proposed matheuristic (MH) constructs such a tour by first producing an
+initial station ordering, then forming an initial capacity-feasible
+segmentation, and finally iteratively improving the solution by
+re-optimizing *adjacent* segment pairs using local C-MIP subproblems.
+This yields a scalable approach that exploits the problem structure while
+avoiding the combinatorial difficulty of solving the full C-MIP.
+
+
+
+**Algorithm overview.** 
+The full matheuristic consists of two phases: an initialization phase that
+produces an initial ordering construction and segmentation, and an iterative boundary
+improvement phase that repeatedly refines adjacent segment pairs. The overall
+procedure is given in [Algorithm 2](#alg-2). Whenever a boundary is selected
+during the sweep, the algorithm invokes the local two-segment optimization
+routine in [Algorithm 3](#alg-3). Accepted changes update
+the segmentation and trigger local re-optimization of the affected segments.
+The process terminates once a full sweep yields no improvements.
+
+::: {#alg-2 .algorithm}
+![](figs/alg2.svg){fig-alt="Algorithm 2: Matheuristic boundary-sweep framework" width="100%"}
+:::
+
+
+**Initial ordering.** 
+The framework requires an initial ordering of the survey stations from which a
+capacity‑feasible tour can be constructed. This ordering may be produced by any
+heuristic or optimization‑based procedure, and the choice can substantially
+influence the resulting segmentation and solution quality. A wide variety of
+initialization strategies are available in practice, offering different balances
+between computational effort and ordering quality. In our experimental study
+(see @sec-exp), we examine four representative initialization variants
+ranging from lightweight greedy methods to a more computationally demanding
+NP optimum based baseline.
+
+
+
+**Initial segmentation.** 
+Let $S_{\text{ord}}$ denote the ordered list of stations. 
+From the total expected catch, we compute the minimum number of
+required segments $N_{\min} = \lceil ( \sum_{j \in S} a_j ) / C \rceil$. The
+algorithm then scans the ordering, accumulating load and inserting the nearest
+feasible port (with respect to $d_{i,j}$) either *before* a station if
+adding it would exceed capacity, or *after* a station once the accumulated
+load reaches $C$ and additional stations remain. Each port insertion resets the
+load.
+
+The resulting visit list $\mathcal{V} = \{S_1,\dots,S_N\}$ defines a
+capacity‑feasible segmentation with $N \ge N_{\min}$, forming a partition of the
+station set. Each segment is then solved as a directed segment‑TSP (time limit
+$L_{1\text{seg}}$), producing a baseline segmented tour. All segment boundaries
+are marked as eligible for improvement.
+
+Note, unlike the full C-MIP, the MH does not require a fixed port-call set
+$P_{\mathrm{fix}}$ to be specified in advance. Instead, it operates
+directly on the physical candidate port set $P$, inserting port visits
+dynamically during segmentation.
+
+
+
+**Two-segment subproblem.** 
+When the sweep selects a boundary $b$ between adjacent segments $S_L$ and $S_R$
+with separating port $p$, we solve a local C-MIP on $S_L \cup S_R$ with the
+start node fixed (previous port or vessel start), the end node fixed (next port
+or vessel end), and a single port visit forced at $p$. The C-MIP attempts to
+reassign stations between the two segments subject to capacity. A time limit
+$L_{2\text{seg}}$ is imposed and the best incumbent is used; if either resulting segment-TSP fails, the change
+is rejected. 
+The procedure is given in
+[Algorithm 3](#alg-3).
+
+::: {#alg-3 .algorithm}
+![](figs/alg3.svg){fig-alt="Algorithm 3: Optimize boundary capacity" width="100%"}
+:::
+
+
+**Sweep and termination.** 
+The algorithm sweeps boundaries in circular tour order. A boundary is defined
+between adjacent segments $S_k$ and $S_{k+1 \bmod N}$, and whenever such a
+boundary is modified, its two neighboring boundaries (at $k-1 \bmod N$ and
+$k+1 \bmod N$) are marked *active* for re-evaluation. A *sweep*
+consists of visiting all boundaries once in this circular order. The algorithm
+terminates when a full sweep yields no accepted changes.
+
+# Experimental Setup {#sec-exp}
+
+
+
+
+
+**Data and instance summary.** 
+The data come from the 2023 spring groundfish survey conducted by the Icelandic
+Marine and Freshwater Research Institute [@jonsdottir_stofnmaelingar_2023]. 
+The instance contains $n=580$ trawling stations and $|P|=23$ ports, with
+$7$ repeated port visits. The full dataset also includes 133 waypoint nodes
+and 4 survey vessels. For simplicity, all experiments consider a single vessel,
+*Árni Friðriksson*, based in Hafnarfjörður with capacity
+$C=45$ tonnes.
+
+In total, the instance contains $n'=604$ entities (stations, ports, and vessel),
+corresponding to 1208 nodes in the paired representation. Station catch values
+$a_j$ are expected catches derived from historical time series. The total catch
+is 528 tonnes, implying a minimum of
+$N_{\min}=12$ capacity-feasible segments.
+
+Distances $d_{i,j}$ are waypoint-aware shortest-path distances computed with
+Dijkstra's algorithm, rerouting land-crossing arcs via waypoint nodes. The
+cumulative haul distance across all stations is fixed at 2242.85 nm and does
+not depend on routing decisions. Consequently, the optimization focuses on
+minimizing transit distance between stations and ports.
+
+
+
+
+
+**Port configuration.** 
+The C-MIP uses a fixed port list $P_{\text{fix}}$ is set here to match the port
+structure of the 2023 survey, and requires $N=13$ segments. 
+In contrast, the matheuristic selects ports dynamically from the unique candidate set $P$.
+
+
+
+**Experimental scenarios.** 
+We evaluate three model classes. The NP-MIP is a no-port directed TSP
+over all stations and provides both an optimal port-free routing and a
+theoretical lower bound on achievable distance. The C-MIP is the full
+capacitated MIP using the fixed port set $P_{\text{fix}}$. Finally, the MH variants implement the
+proposed matheuristic, which applies the C-MIP only to small two-segment
+subproblems and differs solely in the initialization strategy used to construct
+the initial station ordering. All experimental configurations are summarized in
+@tbl-variants.
+
+
+
+**Initialization strategies.** 
+The MH experiments consider four alternative constructions of the initial
+station ordering. The NN (nearest-neighbor) strategy repeatedly selects
+the closest feasible unvisited station, inserting ports when capacity is
+exceeded; it is extremely fast but can produce noisy segmentations. The
+CI (cheapest insertion) strategy grows a tour by inserting at each step
+the station that causes the smallest marginal increase in the length of tour that results in
+smoother orderings while remaining lightweight [@rosenkrantz1977]. 
+The GE (greedy edge)
+strategy follows a Kruskal-like process, adding the shortest admissible edges
+while avoiding premature subtours before inserting ports [@kruskal1956]; it
+is often competitive but sometimes less stable than CI. Finally, the
+OPT initialization derives an optimal no-port directed TSP (via NP-MIP)
+and then inserts ports to satisfy capacity, giving high-quality orderings at
+higher computational cost.
+
+
+
+**MIP and solver parameters.** 
+All models are solved with Gurobi 13 [@gurobi]. Even with a long
+time limit ($L_{N\text{seg}} = 7$ days), the full C-MIP on the complete
+dataset produces no feasible solution. In contrast, the baseline NP-MIP
+solves in under 4 hours.
+The single-segment directed TSP subproblems are solved without explicit
+time limits (i.e., $L_{1\text{seg}}=\infty$). In
+practice, these solves are computationally inexpensive, with mean
+runtime 8.5 s and maximum runtime 88.2 s across 52 solves.
+The two-segment C-MIP refinement subproblems constitute the primary
+computational bottleneck of the MH framework. We evaluate a
+range of limits
+
+$$
+L_{2\text{seg}} \in \{10,30,60,120,180,240,300,600\}\text{ seconds},
+$$
+
+ranging from very short refinement budgets to more computationally
+intensive runs, to evaluate trade-offs between runtime,
+solution quality, and robustness.
+
+
+
+**Matheuristic parameters.** 
+Boundary updates consider only the immediate neighbors, although larger neighborhoods would also be possible. After each accepted change, the two affected segments are re-solved
+via the directed segment-TSP.
+
+# Results {#sec-results}
+
+
+
+    
+
+
+**Baseline initialization quality.** 
+Before evaluating MH performance, @tbl-variants reports the baseline distances produced by each initialization strategy. 
+The no-port column reports the underlying unconstrained ordering,
+while the with-port column reports the corresponding capacity-feasible segmentation.
+The four strategies yield markedly different starting qualities: NN produces the weakest port-feasible route (5500.29 nm), CI and GE give considerably stronger orderings, and the OPT initialization (obtained by solving the no-port directed TSP) achieves the strongest baseline (4335.18 nm) at the expense of a 3.5 hour preprocessing step. All strategies produce $N=13$ capacity-feasible segments. These differences frame the improvement potential under MH refinement.
+
+::: {#tbl-variants}
+```{=html}
+<table class="table table-sm paper-table">
+<thead>
+<tr><th rowspan="2">Notation</th><th rowspan="2">Variant</th><th colspan="2">Distance (nm)</th><th rowspan="2">Runtime</th></tr>
+<tr><th>no port</th><th>with port</th></tr>
+</thead>
+<tbody>
+<tr><td>NP-MIP</td><td>No-port directed TSP</td><td>3552.03</td><td>—</td><td>3.5 h</td></tr>
+<tr><td>C-MIP</td><td>Capacity-aware MIP</td><td>—</td><td>timeout<sup>†</sup></td><td>1 week</td></tr>
+<tr><td>MH-NN</td><td>MH with nearest-neighbor</td><td>—</td><td>5500.29</td><td>0.9 min</td></tr>
+<tr><td>MH-CI</td><td>MH with cheapest-insertion</td><td>4848.69</td><td>5172.83</td><td>1.1 min</td></tr>
+<tr><td>MH-GE</td><td>MH with greedy-edge</td><td>5138.75</td><td>4858.97</td><td>2.3 min</td></tr>
+<tr><td>MH-OPT</td><td>MH with NP-based initialization</td><td>3552.03<sup>∗</sup></td><td>4335.18</td><td>1.5 min</td></tr>
+</tbody>
+</table>
+```
+
+Variant notation, baseline initialization distances, and runtime. — variant does not entail a corresponding no-port or with-port solution. ∗ Uses the NP-MIP ordering as initialization. † No feasible solution found before timeout.
+:::
+
+
+**MH performance under two-segment refinement.** 
+@tbl-results summarizes MH performance across all four initialization strategies and multiple values of $L_{2\mathrm{seg}}$. 
+For each configuration, we report the number of refinement sweeps, total runtime, attempted and accepted boundary changes, station redistribution statistics (total, median, and maximum number of stations moved per pass), and the resulting final transit distance together with the absolute and relative improvement from the initial capacity-feasible solution.
+
+Repeated sweeps with segment re-optimization consistently improve the global route beyond the initial segmentation. Increasing $L_{2\mathrm{seg}}$ generally improves solution quality, particularly when moving from very small limits (10--30 s) to moderate limits around 60--180 s. Larger neighborhood limits can occasionally unlock substantially improved solutions, especially for stronger initializations such as OPT, but at considerably higher computational cost.
+
+::: {#tbl-results .column-body-outset}
+```{=html}
+<table class="table table-sm paper-table">
+<thead>
+<tr><th rowspan="2">Method</th><th rowspan="2"><i>L</i><sub>2seg</sub> (s)</th><th rowspan="2">Sweeps</th><th rowspan="2">Runtime (hr)</th><th colspan="2">Boundary</th><th colspan="3">|<i>S</i>| moved</th><th colspan="3">Transit</th></tr>
+<tr><th>attempts</th><th>changes</th><th>total</th><th>med</th><th>max</th><th>nm</th><th>&Delta;nm</th><th>&Delta;%</th></tr>
+</thead>
+<tbody>
+<tr><td>MH-NN</td><td>10</td><td>2</td><td>0.06</td><td>17</td><td>2</td><td>3</td><td>2</td><td>3</td><td>5439.4</td><td>61</td><td>1.1</td></tr>
+<tr><td>MH-NN</td><td>30</td><td>5</td><td>0.29</td><td>28</td><td>7</td><td>125</td><td>14</td><td>92</td><td>5124.1</td><td>376</td><td>6.8</td></tr>
+<tr><td>MH-NN</td><td>60</td><td>3</td><td>0.70</td><td>38</td><td>17</td><td>248</td><td>57</td><td>191</td><td>4883.0</td><td>617</td><td>11.2</td></tr>
+<tr><td>MH-NN</td><td>120</td><td>4</td><td>1.22</td><td>37</td><td>16</td><td>262</td><td>28</td><td>206</td><td>4821.0</td><td>679</td><td>12.4</td></tr>
+<tr><td>MH-NN</td><td>180</td><td>4</td><td>2.03</td><td>37</td><td>15</td><td>254</td><td>49</td><td>156</td><td>4944.0</td><td>556</td><td>10.1</td></tr>
+<tr><td>MH-NN</td><td>240</td><td>3</td><td>2.18</td><td>33</td><td>11</td><td>239</td><td>49</td><td>190</td><td>4929.0</td><td>571</td><td>10.4</td></tr>
+<tr><td>MH-NN</td><td>300</td><td>6</td><td>2.81</td><td>41</td><td>16</td><td>249</td><td>14</td><td>190</td><td>4837.2</td><td>663</td><td>12.1</td></tr>
+<tr><td>MH-NN</td><td>600</td><td>5</td><td>5.63</td><td>42</td><td>17</td><td>261</td><td>17</td><td>203</td><td>4818.4</td><td>682</td><td>12.4</td></tr>
+<tr class="group"><td>MH-CI</td><td>10</td><td>5</td><td>0.09</td><td>30</td><td>7</td><td>134</td><td>30</td><td>51</td><td>4980.0</td><td>193</td><td>3.7</td></tr>
+<tr><td>MH-CI</td><td>30</td><td>4</td><td>0.24</td><td>27</td><td>6</td><td>75</td><td>14</td><td>47</td><td>4970.7</td><td>202</td><td>3.9</td></tr>
+<tr><td>MH-CI</td><td>60</td><td>3</td><td>0.51</td><td>27</td><td>7</td><td>50</td><td>3</td><td>47</td><td>4911.8</td><td>261</td><td>5.0</td></tr>
+<tr><td>MH-CI</td><td>120</td><td>5</td><td>1.39</td><td>39</td><td>16</td><td>209</td><td>30</td><td>90</td><td>4780.9</td><td>392</td><td>7.6</td></tr>
+<tr><td>MH-CI</td><td>180</td><td>2</td><td>1.24</td><td>23</td><td>6</td><td>45</td><td>22</td><td>45</td><td>4911.8</td><td>261</td><td>5.0</td></tr>
+<tr><td>MH-CI</td><td>240</td><td>5</td><td>2.47</td><td>37</td><td>14</td><td>143</td><td>34</td><td>56</td><td>4799.1</td><td>374</td><td>7.2</td></tr>
+<tr><td>MH-CI</td><td>300</td><td>5</td><td>3.55</td><td>43</td><td>19</td><td>171</td><td>45</td><td>58</td><td>4750.8</td><td>422</td><td>8.2</td></tr>
+<tr><td>MH-CI</td><td>600</td><td>7</td><td>6.43</td><td>43</td><td>18</td><td>220</td><td>12</td><td>128</td><td>4675.2</td><td>498</td><td>9.6</td></tr>
+<tr class="group"><td>MH-GE</td><td>10</td><td>4</td><td>0.08</td><td>25</td><td>6</td><td>88</td><td>14</td><td>60</td><td>4806.7</td><td>52</td><td>1.1</td></tr>
+<tr><td>MH-GE</td><td>30</td><td>4</td><td>0.35</td><td>35</td><td>12</td><td>158</td><td>30</td><td>98</td><td>4653.3</td><td>206</td><td>4.2</td></tr>
+<tr><td>MH-GE</td><td>60</td><td>3</td><td>0.65</td><td>32</td><td>12</td><td>255</td><td>86</td><td>169</td><td>4592.7</td><td>266</td><td>5.5</td></tr>
+<tr><td>MH-GE</td><td>120</td><td>3</td><td>0.95</td><td>28</td><td>11</td><td>137</td><td>8</td><td>129</td><td>4584.1</td><td>275</td><td>5.7</td></tr>
+<tr><td>MH-GE</td><td>180</td><td>4</td><td>1.95</td><td>37</td><td>15</td><td>278</td><td>48</td><td>183</td><td>4602.5</td><td>257</td><td>5.3</td></tr>
+<tr><td>MH-GE</td><td>240</td><td>4</td><td>2.45</td><td>35</td><td>18</td><td>236</td><td>14</td><td>207</td><td>4503.6</td><td>355</td><td>7.3</td></tr>
+<tr><td>MH-GE</td><td>300</td><td>4</td><td>2.87</td><td>36</td><td>17</td><td>264</td><td>26</td><td>211</td><td>4483.6</td><td>375</td><td>7.7</td></tr>
+<tr><td>MH-GE</td><td>600</td><td>4</td><td>5.58</td><td>35</td><td>17</td><td>303</td><td>46</td><td>212</td><td>4475.1</td><td>384</td><td>7.9</td></tr>
+<tr class="group"><td>MH-OPT</td><td>10</td><td>2</td><td>0.04</td><td>16</td><td>2</td><td>8</td><td>4</td><td>8</td><td>4290.7</td><td>44</td><td>1.0</td></tr>
+<tr><td>MH-OPT</td><td>30</td><td>2</td><td>0.15</td><td>19</td><td>4</td><td>14</td><td>7</td><td>14</td><td>4283.6</td><td>52</td><td>1.2</td></tr>
+<tr><td>MH-OPT</td><td>60</td><td>3</td><td>0.47</td><td>26</td><td>8</td><td>62</td><td>8</td><td>54</td><td>4240.5</td><td>95</td><td>2.2</td></tr>
+<tr><td>MH-OPT</td><td>120</td><td>3</td><td>0.81</td><td>24</td><td>7</td><td>57</td><td>4</td><td>53</td><td>4240.2</td><td>95</td><td>2.2</td></tr>
+<tr><td>MH-OPT</td><td>180</td><td>2</td><td>1.07</td><td>22</td><td>6</td><td>53</td><td>26</td><td>53</td><td>4240.9</td><td>94</td><td>2.2</td></tr>
+<tr><td>MH-OPT</td><td>240</td><td>3</td><td>1.60</td><td>24</td><td>7</td><td>57</td><td>4</td><td>53</td><td>4240.2</td><td>95</td><td>2.2</td></tr>
+<tr><td>MH-OPT</td><td>300</td><td>3</td><td>2.18</td><td>29</td><td>12</td><td>83</td><td>9</td><td>74</td><td>4162.9</td><td>172</td><td>4.0</td></tr>
+<tr><td>MH-OPT</td><td>600</td><td>5</td><td>6.69</td><td>46</td><td>21</td><td>236</td><td>42</td><td>117</td><td>4041.7</td><td>294</td><td>6.8</td></tr>
+</tbody>
+</table>
+```
+
+MH performance by initialization strategy.
+:::
+
+
+**Convergence and refinement behavior.** 
+@fig-sweeps illustrates refinement progress across successive sweeps for different MH configurations.
+Across all initialization strategies, most improvement occurs within the first few refinement sweeps, after which the solutions tend to stabilize. Larger values of $L_{2\mathrm{seg}}$ generally produce stronger refinements, particularly for weaker initialization strategies such as NN and CI, although the gains are not strictly monotonic.
+This suggests that most large-scale structural improvements are identified early, while later sweeps primarily refine segment boundaries locally.
+
+::: {#fig-sweeps layout-ncol=2}
+![Transit distance](figs/refinement_sweep_A_transit.png){#fig-sweeps-abs}
+
+![Relative improvement](figs/refinement_sweep_B_relative.png){#fig-sweeps-rel}
+
+Refinement progress across sweeps for all MH configurations.
+:::
+
+
+**Representative refinement behavior.** 
+@fig-capmut illustrates how relatively localized station redistribution between neighboring segments can produce meaningful global route improvements. In this MH-OPT example, only 127 stations (22\% of all stations) are reassigned during refinement, primarily near influential segment boundaries induced by capacity constraints and large catch accumulations.
+
+::: {#fig-capmut layout="[38,38,23]" .column-body-outset}
+![Initial, 4335.18 nm](figs/phase1_before.svg){#fig-capmut-init}
+
+![Refined, 4041.68 nm](figs/phase1_after.svg){#fig-capmut-refined}
+
+![Redistribution](figs/phase1_table.svg){#fig-capmut-tbl}
+
+Representative refinement example: (a) segmented capacity-feasible route after port insertion; (b) optimized route; (c) segment-level summary.
+:::
+
+
+**Best observed performance.** 
+Across all runs, the best final plan achieves a final transit distance of 4041.68 nm. Relative to its initial segmented route, this corresponds to a reduction of 293.5 nm (6.8\%), equivalent to approximately 24--37 hours saved at realistic steaming speeds (8--12 kn).
+
+# Discussion
+
+The MH acts primarily as a local improvement operator: it consistently improves all initialization strategies, yet the strongest initializations also produce the best final routes. Weak initializations such as NN admit larger relative gains because they contain more opportunities for beneficial boundary redistribution, whereas stronger initializations require comparatively limited station movement to reach high-quality final solutions. This behavior is consistent with the restricted neighborhood structure of the method, which focuses on localized segment-boundary refinement rather than large-scale reordering of the global station sequence. Consequently, the search may converge to high-quality local optima rather than globally optimal solutions.
+
+Computationally, the two-segment C-MIP subproblems remain tractable at moderate time limits and consistently produce meaningful improvements under repeated local refinement. The results suggest that very small limits are typically insufficient, while limits around 60--180 s provide a practical balance between runtime and solution quality. Increasing the limit beyond that often yields only marginal additional improvement while substantially increasing runtime.
+
+Operationally, the approach produces fast, reproducible plans suitable for annual survey planning and scenario analysis, improving current deterministic baselines without requiring intractable end-to-end optimization.
+
+However, the experimental scope is intentionally restricted. All experiments are conducted on a single vessel and under deterministic expected catches. This choice reflects the computational difficulty of the problem: even in this reduced setting with $n=580$ stations, the full C-MIP fails to produce a feasible solution within extended time limits. The single-vessel case therefore serves as the simplest nontrivial setting in which the proposed local refinement mechanism can be isolated and evaluated.
+
+While the problem is related to multi-trip vehicle routing, it does not align directly with standard VRP formulations, and methods from that literature are not immediately applicable in this setting. The goal of this work is therefore not to compete with state-of-the-art VRP solvers, but to assess whether restricted MIP-based local refinement can provide consistent improvements in a setting where exact optimization is computationally intractable. The framework is agnostic to the choice of initial solution: while we consider several simple construction methods, more sophisticated initialization procedures could equally be used as inputs and subsequently improved through the same refinement mechanism.
+
+
+
+# Conclusions
+
+This paper introduced a matheuristic for capacitated groundfish survey planning based on repeated two-segment MIP refinements of an initial segmented route. Mandatory port returns and direction-dependent distances substantially increase the computational difficulty of large-scale survey planning, and the full capacitated MIP remains computationally intractable at operational scale.
+
+The proposed MH approach consistently improves capacity-feasible routes across multiple initialization strategies while maintaining practical runtimes. Overall, the results demonstrate that restricted local MIP refinement provides a practical and scalable mechanism for constructing high-quality, reproducible survey plans suitable for operational use, strategic planning, and scenario comparison.
+
+
+
+# Future Work
+
+
+
+**Neighborhood limitations.** 
+The current MH optimizes repeated two-segment neighborhoods, limiting global exploration and preventing guarantees of global optimality. Future work should investigate larger neighborhoods, including occasional three-segment refinements, periodic resegmentation or “shake” phases, and broader controlled station transfers across segment boundaries.
+
+
+
+**Time-based objectives.** 
+Incorporating time-based considerations, such as station service times and vessel endurance constraints (time at sea), is a natural extension. These factors shift the objective beyond distance minimization toward minimizing completion time (e.g., makespan) or balancing route duration under capacity and endurance limits.
+
+
+
+**Multi-vessel extension.** 
+Extending the method to a multi-vessel setting is a key direction. In this setting, several boats cooperatively service the station set, leading to a two-level structure: a global assignment phase that partitions stations across vessels, followed by local refinement within each vessel's route using the same two-segment MIP improvements. Boundary refinements can be extended to allow controlled transfers of stations between vessels, enabling coordinated improvements across routes and accommodating heterogeneous fleets.
+
+
+
+**Uncertainty and robustness.** 
+Uncertainty is a practical concern. Sailing times, service times, and realized catches vary substantially year to year, and solutions optimized for expected catches may degrade in feasibility or require additional port visits under adverse realizations, increasing total travel distance and operational time. A straightforward next step is to assess feasibility and performance via empirical sampling from historical distributions, enabling sensitivity analysis and favoring solutions that remain feasible with high probability and exhibit robust performance under variability.
+
+
+# Availability {.unnumbered}
+
+The complete implementation of this study and the 2023 survey data are openly
+available at <https://github.com/HI-IDN/groundfish-singlevessel-routing>.
+
+# Disclosure of Interests {.unnumbered}
+
+The authors have no competing interests to declare that are relevant to the 
+content of this article.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

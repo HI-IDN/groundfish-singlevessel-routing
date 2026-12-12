@@ -1,0 +1,35 @@
+\begin{algorithm}[t]
+\SetAlgoLined
+\caption{Matheuristic boundary-sweep framework (\textbf{MH})}
+\label{Alg:mh_sweep}
+
+\KwIn{
+    Stations $S$, ports $P$, capacity $C$, waypoint-aware distances $d_{i,j}$,
+    start/end vessel nodes, initialization mode $\mathsf{InitMode}$,
+    single-segment TSP limit $L_{1\text{seg}}$, two-segment C-MIP limit $L_{2\text{seg}}$
+}
+\KwOut{Best segmented tour found}
+
+\textbf{Phase 0: Initialization and baseline}\;
+Obtain $S_{\mathrm{ord}}$ and initial partition $\mathcal{V}$ using $\mathsf{InitMode}$\;
+Evaluate each segment in $\mathcal{V}$ using the directed segment-TSP
+with limit $L_{1\text{seg}}$\;
+Mark all boundaries as \emph{active}\;
+
+\textbf{Phase 1: Boundary-sweep improvement}\;
+\tcp{A sweep is one full traversal of all boundaries in circular order.}
+\Repeat{no boundary changed in a full sweep}{
+  \ForEach{boundary $b$ between adjacent segments in tour order}{
+    \If{$b$ is not active}{continue}
+    Mark $b$ as inactive\;
+
+    Call \cref{Alg:mh_optimize_boundary_capacity} on boundary $b$
+    using limits $L_{1\text{seg}}$ and $L_{2\text{seg}}$\;
+
+    \If{boundary changed}{
+      Update $\mathcal{V}$\;
+      Mark the modified boundary and its neighboring boundaries as \emph{active}\;
+    }
+  }
+}
+\end{algorithm}

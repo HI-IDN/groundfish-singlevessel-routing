@@ -1,0 +1,34 @@
+\section{Discussion}
+
+The MH acts primarily as a local improvement operator: it consistently improves all initialization strategies, yet the strongest initializations also produce the best final routes. Weak initializations such as NN admit larger relative gains because they contain more opportunities for beneficial boundary redistribution, whereas stronger initializations require comparatively limited station movement to reach high-quality final solutions. This behavior is consistent with the restricted neighborhood structure of the method, which focuses on localized segment-boundary refinement rather than large-scale reordering of the global station sequence. Consequently, the search may converge to high-quality local optima rather than globally optimal solutions.
+
+Computationally, the two-segment C-MIP subproblems remain tractable at moderate time limits and consistently produce meaningful improvements under repeated local refinement. The results suggest that very small limits are typically insufficient, while limits around 60--180~s provide a practical balance between runtime and solution quality. Increasing the limit beyond that often yields only marginal additional improvement while substantially increasing runtime.
+
+Operationally, the approach produces fast, reproducible plans suitable for annual survey planning and scenario analysis, improving current deterministic baselines without requiring intractable end-to-end optimization.
+
+However, the experimental scope is intentionally restricted. All experiments are conducted on a single vessel and under deterministic expected catches. This choice reflects the computational difficulty of the problem: even in this reduced setting with $n=580$ stations, the full C-MIP fails to produce a feasible solution within extended time limits. The single-vessel case therefore serves as the simplest nontrivial setting in which the proposed local refinement mechanism can be isolated and evaluated.
+
+While the problem is related to multi-trip vehicle routing, it does not align directly with standard VRP formulations, and methods from that literature are not immediately applicable in this setting. The goal of this work is therefore not to compete with state-of-the-art VRP solvers, but to assess whether restricted MIP-based local refinement can provide consistent improvements in a setting where exact optimization is computationally intractable. The framework is agnostic to the choice of initial solution: while we consider several simple construction methods, more sophisticated initialization procedures could equally be used as inputs and subsequently improved through the same refinement mechanism.
+
+
+\section{Conclusions}
+
+This paper introduced a matheuristic for capacitated groundfish survey planning based on repeated two-segment MIP refinements of an initial segmented route. Mandatory port returns and direction-dependent distances substantially increase the computational difficulty of large-scale survey planning, and the full capacitated MIP remains computationally intractable at operational scale.
+
+The proposed MH approach consistently improves capacity-feasible routes across multiple initialization strategies while maintaining practical runtimes. Overall, the results demonstrate that restricted local MIP refinement provides a practical and scalable mechanism for constructing high-quality, reproducible survey plans suitable for operational use, strategic planning, and scenario comparison.
+
+
+\section{Future Work}
+
+\paragraph{Neighborhood limitations.}
+The current MH optimizes repeated two-segment neighborhoods, limiting global exploration and preventing guarantees of global optimality. Future work should investigate larger neighborhoods, including occasional three-segment refinements, periodic resegmentation or ``shake'' phases, and broader controlled station transfers across segment boundaries.
+
+\paragraph{Time-based objectives.}
+Incorporating time-based considerations, such as station service times and vessel endurance constraints (time at sea), is a natural extension. These factors shift the objective beyond distance minimization toward minimizing completion time (e.g., makespan) or balancing route duration under capacity and endurance limits.
+
+\paragraph{Multi-vessel extension.}
+Extending the method to a multi-vessel setting is a key direction. In this setting, several boats cooperatively service the station set, leading to a two-level structure: a global assignment phase that partitions stations across vessels, followed by local refinement within each vessel's route using the same two-segment MIP improvements. Boundary refinements can be extended to allow controlled transfers of stations between vessels, enabling coordinated improvements across routes and accommodating heterogeneous fleets.
+
+\paragraph{Uncertainty and robustness.}
+Uncertainty is a practical concern. Sailing times, service times, and realized catches vary substantially year to year, and solutions optimized for expected catches may degrade in feasibility or require additional port visits under adverse realizations, increasing total travel distance and operational time. A straightforward next step is to assess feasibility and performance via empirical sampling from historical distributions, enabling sensitivity analysis and favoring solutions that remain feasible with high probability and exhibit robust performance under variability.
+

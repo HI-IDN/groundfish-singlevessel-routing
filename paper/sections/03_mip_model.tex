@@ -1,0 +1,165 @@
+\section{Capacity-Aware MIP Model}\label{sec:mip}
+The survey-routing problem shares features with multi-trip vehicle routing problems 
+(VRP), since capacity limitations force repeated returns to port. At the same time, 
+it differs from classical VRP formulations because all stations must be visited 
+exactly once and the solution forms a single directed tour with capacity-induced 
+segment breaks. In effect, the problem is a hybrid between a multi-trip VRP and a 
+directed traveling salesman problem (TSP) with mandatory unloads.
+
+\paragraph{Node representation.}
+We represent the GSP as a directed tour over a unified paired-node graph.
+Each physical entity (vessel, station, or port) is modeled by paired nodes
+$(2i,2i+1)$ connected by a mandatory internal arc, where each node
+corresponds to a geographic coordinate
+$(\mathrm{lat}_i,\mathrm{lon}_i)$.
+Let $n'$ denote the total number of paired entities. 
+The vessel pair $(0,1)$ defines the start and end of the tour,
+respectively.
+Stations occupy paired nodes $\{2,\ldots,2n+1\}$, and 
+port nodes occupy the remaining paired nodes $\{2n+2,\ldots,2n'-1\}$.
+
+For stations, the paired nodes correspond to distinct tow endpoints,
+allowing the model to select towing direction explicitly. For ports and
+the vessel, the paired nodes are dummy entry/exit nodes sharing identical
+coordinates. This preserves a uniform directed routing structure across
+all node types.
+
+\paragraph{Parameters.}
+Let $S$ denote the set of survey stations, with $n=|S|$, and let $P$
+denote the physical set of candidate ports. Since each paired port node
+in the MIP graph can appear only once in the tour, repeated port visits
+are represented by duplicating nodes in the fixed port-call set
+$P_{\mathrm{fix}}$. 
+The total number of paired entities is therefore given by
+$n' = 1 + |S| + |P_{\mathrm{fix}}|$.
+
+Let $C$ denote the catch capacity of the vessel, and let $d_{i,j}$
+denote the waypoint-aware transit distance between nodes $i$ and $j$.
+Since haul distances are fixed across all feasible solutions, internal
+paired arcs are assigned zero cost, i.e.,
+$d_{2i,2i+1}=d_{2i+1,2i}=0$ for all paired nodes.
+
+\paragraph{Decision variables.} 
+The binary decision variable $x_{i,j}\in\{0,1\}$ indicates whether arc
+$(i,j)$ is used in the tour.
+
+\begin{figure}[t]
+  \centering
+  \input{figs/notation.tikz}
+\caption{
+Indexed node notation used in the MIP model. The underlying structure is a fully bidirectional graph: all node pairs are connected by dashed gray edges to indicate every feasible arc $(a,b)$ in the waypoint-aware distance matrix. Solid black arrows represent mandatory internal arcs that enforce movement from each start node to its corresponding paired end node (e.g., $2i \rightarrow 2i{+}1$), capturing the directed towing or port-reset structure. Dashed black arrows show an example tour demonstrating how the vessel may travel from the boat start, through a sequence of stations, then to a port, and finally back to the boat end node.
+}
+  \label{fig:notation}
+\end{figure}
+
+\paragraph{Degree constraints.}
+To ensure the solution forms a single tour that visits every node exactly
+once, each node has one incoming and one outgoing arc:
+\begin{align}
+  \sum_{i \in \{0,\ldots,2n'-1\}} x_{i,j} &= 1
+  && \forall j \in \{0,\ldots,2n'-1\}
+  \tag{\text{in-degree}} \\
+  \sum_{i \in \{0,\ldots,2n'-1\}} x_{j,i} &= 1
+  && \forall j \in \{0,\ldots,2n'-1\}
+  \tag{\text{out-degree}}
+\end{align}
+These constraints imply that each instantiated port-call node in
+$P_{\mathrm{fix}}$ is visited exactly once.
+
+
+\paragraph{Direction choice.}
+For each paired-node structure $(2i,2i+1)$ we enforce
+\begin{equation}
+  x_{2i,2i+1} + x_{2i+1,2i} = 1
+  \qquad \forall i \in \{1,\ldots,n'-1\}.
+  \tag{\text{pair}}
+\end{equation}
+For station pairs, this constraint selects the towing direction. For
+port and vessel pairs, it enforces traversal through the dummy entry/exit pair.
+
+\paragraph{Objective.}
+We minimize total distance over the selected arcs:
+\begin{equation}
+  \min \sum_{\substack{i \in \{0,\ldots,2n'-1\} \\ j \in \{0,\ldots,2n'-1\}}}
+  d_{i,j} \, x_{i,j}.
+  \tag{\text{objective}}
+\end{equation}
+Because intra-entity arcs are assigned zero cost, the objective reflects
+only inter-entity transit distance.
+
+\paragraph{Subtour elimination.}
+Without connectivity constraints, the tour can split into subtours. We add cuts via callbacks: for any subtour arc set~$\mathcal{P}\!$,
+\begin{equation}
+  \sum_{(i,j)\in\mathcal{P}} x_{i,j} \le |\mathcal{P}| - 1.
+  \tag{\text{subtour elimination}}
+\end{equation}
+This prevents disconnected cycles and yields a single connected tour.
+
+\paragraph{Capacity and catch flow.}
+To enforce capacity and represent cumulative catch carried along the tour, we
+use directed flow variables $w_{i,j}$ for the load on arc $(i,j)$, and
+$v_{i,j}$ for catch injected at station endpoints on the internal arc. Before
+presenting constraints, note that $w_{i,j}$ must respect both direction and
+capacity and propagates the load forward along selected arcs.
+
+\paragraph{Flow conservation at stations.}
+For each station $j \in \{1,\ldots,n\}$, we enforce conservation at both
+endpoints:
+\begin{align}
+  \sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j+1\}} w_{k,2j} + v_{2j,2j+1}
+  &= w_{2j,2j+1}, \notag \\
+  \sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j\}} w_{k,2j+1} + v_{2j+1,2j}
+  &= w_{2j+1,2j}.
+  \tag{\text{flow conservation}}
+\end{align}
+The station catch injected on the internal arc satisfies
+\begin{equation}
+  v_{2j,2j+1} + v_{2j+1,2j} = a_j.
+  \tag{\text{station expected catch}}
+\end{equation}
+
+\paragraph{Flow transfer after towing.}
+After completing the tow, the accumulated load must transfer to the next arc
+in the tour:
+\begin{align}
+  w_{2j,2j+1} &= \sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j,2j+1\}}
+  w_{2j+1,k}, \notag \\
+  w_{2j+1,2j} &= \sum_{k \in \{0,\ldots,2n'-1\} \setminus \{2j,2j+1\}}
+  w_{2j,k}.
+  \tag{\text{flow transfer}}
+\end{align}
+These equalities propagate the accumulated catch from a station to the next
+arc.
+
+\paragraph{Port unload.}
+At ports, the vessel unloads before leaving. For each port
+$k \in \{n+1,\ldots,n'-1\}$ and each of its nodes $p \in \{2k,2k+1\}$:
+\begin{equation}
+  \sum_{j \in \{0,\ldots,2n'-1\}} w_{p,j} = 0.
+  \tag{\text{port reset}}
+\end{equation}
+
+\paragraph{Capacity bounds.}
+Capacity is enforced by
+\begin{equation}
+  w_{i,j} \le C \, x_{i,j}, \qquad v_{i,j} \le C \, x_{i,j}.
+  \tag{\text{capacity}}
+\end{equation}
+Together with the port reset constraints, this forces a return to port once the
+accumulated catch approaches capacity.
+
+\paragraph{Discussion and complexity.}
+The full formulation presented here, which we refer to as the
+C-MIP (capacity-aware MIP), extends classical
+flow-based subtour-elimination models for the TSP \cite{cook2011traveling} by
+incorporating directed towing, load propagation, mandatory port resets, and a
+vessel capacity constraint. These additions substantially increase
+computational difficulty, especially when port choices and the number of
+required port calls are not fixed in advance. 
+The no-port variant (NP-MIP) removes all capacity constraints,
+reducing the problem to the classical directed TSP.  
+Solving the full C-MIP over the complete station set corresponds to the
+full-segment case in Algorithm~\ref{Alg:MIP}, with time limit
+$L_{N\text{seg}}$.
+
+\input{algorithms/alg_mip}

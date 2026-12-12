@@ -1,0 +1,16 @@
+\begin{table}[b]
+\centering
+\caption{Node types and roles in the tour representation}
+\label{tbl:node-types-count}
+\begin{tabular}{lll}
+\hline
+Node type & Indexing & Role \\
+\hline
+Vessel & $0,1$ & Start (0) and end (1) of the tour \\
+Stations & $2i,2i+1$, $i \in S$ & Directional tow endpoints \\
+Ports & $2k,2k+1$, $k \in P$ & Entry/exit for port visits \\
+\hline
+Total & $i \in \{0,\ldots,n'\}$ & Full routing graph \\
+\hline
+\end{tabular}
+\end{table}

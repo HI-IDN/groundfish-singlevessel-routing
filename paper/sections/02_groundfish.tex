@@ -1,0 +1,49 @@
+
+\section{Groundfish Survey Problem}\label{sec:problemdef}
+Groundfish surveys provide critical information on the abundance,
+distribution, and biological characteristics of fish stocks and serve as
+the empirical foundation for sustainable harvest management. In Iceland,
+these surveys have followed a fixed-station sampling design since 1985, with the same set of trawl stations revisited annually in the spring to
+maintain a consistent long-term time series \cite{ingibjorg_g_jonsdottir_manual_2025}. This design aligns with
+established statistical principles for monitoring population trends
+\cite{kimura2006review}, while also reflecting the operational continuity
+of the Icelandic survey program. 
+
+For a survey with a given set of stations, the survey leader must determine an
+efficient routing plan for one or more vessels tasked with visiting and
+towing at each station. We refer to this routing task as the
+Groundfish Survey Problem (GSP). The problem is shaped by regulatory and
+operational constraints. During the survey, some of the catch is retained in order to be sold upon landing. As a result, vessels must
+periodically return to designated ports to unload because vessel hold capacity is limited. In practice, unloading occurs at regular intervals (typically
+within five days of operations), embedding mandatory port calls into the
+routing plan.
+
+The amount of fish caught at each station is uncertain and can vary
+substantially from year to year. Therefore, routing plans must be robust
+to variability in catch volumes, ensuring that capacity constraints are
+not violated while still maintaining survey coverage. When multiple
+vessels operate simultaneously, the stations must be partitioned between them
+in a way that respects their capacities and schedules.
+
+Each trawl station is defined by two tow endpoints, and feasible tow
+directions may be limited by local bathymetry, prevailing weather, or
+vessel-specific operational constraints. Consequently, travel between
+stations is directional: distances from station A to station B may differ
+from those from B to A. Naïve point-to-point paths can also cross land;
+to prevent this, we compute waypoint-aware distances that reroute any
+invalid land-crossing arcs through intermediate waypoints. These
+corrected, direction-aware distances serve as inputs to both the
+MIP model and the matheuristic developed for
+large-scale routing.
+
+Prior research has examined this routing task through both early
+genetic-algorithm formulations of the GSP
+\cite{jonsson1996optimizing} and more recent interactive evolutionary
+reoptimization approaches for dynamic survey planning \cite{tpr2025}.
+
+In general, the problem involves the following. 
+\begin{enumerate*}[label=(\roman*), itemjoin={{, }}, itemjoin*={{ and }}, after*={{.}}]
+\item a large number of geographically distributed stations
+\item direction-dependent travel and towing constraints
+\item regulatory requirements that impose periodic port returns due to mandatory retention and finite vessel capacity
+\end{enumerate*}

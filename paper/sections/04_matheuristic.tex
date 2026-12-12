@@ -1,0 +1,80 @@
+\section{Matheuristic Framework}\label{sec:MH}
+
+We model a tour as an ordered list of capacity-feasible segments separated by
+ports. Let $C$ denote vessel capacity. Each segment is a directed path that
+begins at a port (or the vessel's start location), visits a subset of stations
+whose accumulated expected catch remains below~$C$, and ends at the next port
+where the vessel unloads.
+
+The proposed matheuristic (MH) constructs such a tour by first producing an
+initial station ordering, then forming an initial capacity-feasible
+segmentation, and finally iteratively improving the solution by
+re-optimizing \emph{adjacent} segment pairs using local C-MIP subproblems.
+This yields a scalable approach that exploits the problem structure while
+avoiding the combinatorial difficulty of solving the full C-MIP.
+
+\paragraph{Algorithm overview.}
+The full matheuristic consists of two phases: an initialization phase that
+produces an initial ordering construction and segmentation, and an iterative boundary
+improvement phase that repeatedly refines adjacent segment pairs. The overall
+procedure is given in \cref{Alg:mh_sweep}. Whenever a boundary is selected
+during the sweep, the algorithm invokes the local two-segment optimization
+routine in \cref{Alg:mh_optimize_boundary_capacity}. Accepted changes update
+the segmentation and trigger local re-optimization of the affected segments.
+The process terminates once a full sweep yields no improvements.
+
+\input{algorithms/alg_mh_sweep}
+
+\paragraph{Initial ordering.}
+The framework requires an initial ordering of the survey stations from which a
+capacity‑feasible tour can be constructed. This ordering may be produced by any
+heuristic or optimization‑based procedure, and the choice can substantially
+influence the resulting segmentation and solution quality. A wide variety of
+initialization strategies are available in practice, offering different balances
+between computational effort and ordering quality. In our experimental study
+(see \cref{sec:exp}), we examine four representative initialization variants
+ranging from lightweight greedy methods to a more computationally demanding
+NP optimum based baseline.
+
+\paragraph{Initial segmentation.}
+Let $S_{\text{ord}}$ denote the ordered list of stations. 
+From the total expected catch, we compute the minimum number of
+required segments $N_{\min} = \lceil ( \sum_{j \in S} a_j ) / C \rceil$. The
+algorithm then scans the ordering, accumulating load and inserting the nearest
+feasible port (with respect to $d_{i,j}$) either \emph{before} a station if
+adding it would exceed capacity, or \emph{after} a station once the accumulated
+load reaches $C$ and additional stations remain. Each port insertion resets the
+load.
+
+The resulting visit list $\mathcal{V} = \{S_1,\dots,S_N\}$ defines a
+capacity‑feasible segmentation with $N \ge N_{\min}$, forming a partition of the
+station set. Each segment is then solved as a directed segment‑TSP (time limit
+$L_{1\text{seg}}$), producing a baseline segmented tour. All segment boundaries
+are marked as eligible for improvement.
+
+Note, unlike the full C-MIP, the MH does not require a fixed port-call set
+$P_{\mathrm{fix}}$ to be specified in advance. Instead, it operates
+directly on the physical candidate port set $P$, inserting port visits
+dynamically during segmentation.
+
+\paragraph{Two-segment subproblem.}
+When the sweep selects a boundary $b$ between adjacent segments $S_L$ and $S_R$
+with separating port $p$, we solve a local C-MIP on $S_L \cup S_R$ with the
+start node fixed (previous port or vessel start), the end node fixed (next port
+or vessel end), and a single port visit forced at~$p$. The C-MIP attempts to
+reassign stations between the two segments subject to capacity. A time limit
+$L_{2\text{seg}}$ is imposed and the best incumbent is used; if either resulting segment-TSP fails, the change
+is rejected. 
+The procedure is given in
+\cref{Alg:mh_optimize_boundary_capacity}.
+
+\input{algorithms/alg_mh_optimize_boundary_capacity}
+
+
+\paragraph{Sweep and termination.}
+The algorithm sweeps boundaries in circular tour order. A boundary is defined
+between adjacent segments $S_k$ and $S_{k+1 \bmod N}$, and whenever such a
+boundary is modified, its two neighboring boundaries (at $k-1 \bmod N$ and
+$k+1 \bmod N$) are marked \emph{active} for re-evaluation. A \emph{sweep}
+consists of visiting all boundaries once in this circular order. The algorithm
+terminates when a full sweep yields no accepted changes. 

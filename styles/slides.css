@@ -1,0 +1,15 @@
+/* Deck-specific sizing on top of the HÍ revealjs theme */
+/* Title slide: the ship photo replaces the large watermark */
+.reveal .slide-background.deck-title::after { display: none; }
+.reveal section.deck-title h2 { font-size: 1.7em; }
+.reveal section.deck-title p { font-size: 0.85em; }
+.reveal section > .mfri { position: absolute !important; left: 72px; bottom: 96px; }
+.reveal section > .mfri p { margin: 0; }
+.reveal section > .photo-credit { position: absolute !important; right: 12px; bottom: 88px; font-size: 0.4em; }
+.reveal .photo-caption { text-align: center; font-size: 0.6em; }
+.reveal img.tall { max-height: 520px; }
+.reveal img.half { display: block; margin: 0 auto 10px; max-height: 250px; }
+.reveal img.notation { display: block; margin: 0 auto; max-height: 280px; }
+.reveal .routes { text-align: center; }
+.reveal img.route { max-height: 330px; }
+.reveal .thanks { text-align: center; color: var(--blue); margin-top: 1em; }

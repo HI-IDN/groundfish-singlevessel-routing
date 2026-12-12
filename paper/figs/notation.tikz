@@ -1,0 +1,57 @@
+\begin{tikzpicture}[
+    >=stealth,
+    station/.style={
+        circle, draw, minimum size=24pt,
+        inner sep=0pt, font=\scriptsize,
+    },
+    dashedblack/.style={dashed, line width=0.8pt},
+    solidblack/.style={line width=0.9pt},
+    dashedgray/.style={dotted, draw=gray!60, ->},
+]
+
+
+\node (boat) at (0,0) {\Large \faShip};
+\node[anchor=west, right=0cm of boat] {Vessel};
+
+\node (port) at (9,0) {\Large \faWarehouse};
+\node[anchor=west, right=0cm of port] {Port $k$};
+
+
+\node[station, below left=0cm and 0cm of boat] (boatstart) {$0$};
+\node[station, below right=0cm and 0cm of boat] (boatend) {$1$};
+
+\node[station, below right=3cm and 1cm of boat] (istart) {$2i$};
+\node[station, above right=0.8cm and 1.0cm of istart] (iend) {$2i+1$};
+\draw[solidblack,->] (istart) -- (iend)
+    node[midway, above left] {\Large \faFish}
+    node[midway, below right] {Station $i$};
+
+
+\node[station, right=2cm of iend] (jstart) {$2j$};
+\node[station, below right=1cm and 1cm of jstart] (jend) {$2j+1$};
+\draw[solidblack,->] (jstart) -- (jend)
+    node[midway, above right] {\Large \faFish}
+    node[midway, below left] {Station $j$};
+
+\node[station, below left=0cm and 0cm of port] (kstart) {$2k$};
+\node[station, below right=0cm and 0cm of port] (kend) {$2k+1$};
+
+\foreach \a in {boatstart, boatend, istart, iend, jstart, jend, kstart, kend} {
+  \foreach \b in {boatstart, boatend, istart, iend, jstart, jend, kstart, kend} {
+    \ifthenelse{\equal{\a}{\b}}{}{
+        \draw[dashedgray] (\a) -- (\b);
+    }
+  }
+}
+
+\draw[solidblack,->] (boatend) -- (boatstart);
+\draw[solidblack,->] (istart) -- (iend);
+\draw[solidblack,->] (kend) -- (kstart);
+
+\draw[dashedblack,->] (boatstart) -- (istart);
+\draw[dashedblack,->] (jend) -- (kend);
+\draw[dashedblack,->] (iend) -- (jstart);
+\draw[dashedblack,->] (kstart) -- (boatend);
+
+
+\end{tikzpicture}

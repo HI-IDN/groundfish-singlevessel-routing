@@ -1,0 +1,20 @@
+\begin{algorithm}[t]
+\SetAlgoLined
+\caption{General capacity-aware MIP (\textbf{C-MIP}) procedure for computing a feasible end-to-end survey tour.}
+\label{Alg:MIP}
+
+\KwIn{\textit{Problem instance}: stations $S$, fixed port-call set $P_{\mathrm{fix}}$,
+vessel capacity $C$, distances $d_{i,j}$.
+\textit{Solver controls}: time limit $L_{N\text{seg}}$}
+\KwOut{Best feasible tour found within $L_{N\text{seg}}$}
+
+Build the directed graph with paired nodes for the vessel, stations $S$,
+and instantiated port calls $P_{\mathrm{fix}}$, using waypoint-aware
+transit distances $d_{i,j}$ for inter-entity arcs and zero cost for
+intra-entity arcs\;
+Create the MIP with degree, pair, flow, and capacity constraints\;
+Enable subtour elimination via callback\;
+Set solver time limit to $L_{X\text{seg}}$\;
+Optimize and record the best feasible incumbent\;
+\Return incumbent tour and objective, if any\;
+\end{algorithm}

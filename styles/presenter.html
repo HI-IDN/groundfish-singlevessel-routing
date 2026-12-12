@@ -1,0 +1,14 @@
+<script>
+// Bold the presenting author in the title block
+document.addEventListener("DOMContentLoaded", function () {
+  var name = "Margrét Vala Þórisdóttir";
+  var walker = document.createTreeWalker(document.getElementById("title-block-header"), NodeFilter.SHOW_TEXT);
+  var node, hits = [];
+  while ((node = walker.nextNode())) if (node.textContent.trim() === name) hits.push(node);
+  hits.forEach(function (n) {
+    var b = document.createElement("strong");
+    n.parentNode.insertBefore(b, n);
+    b.appendChild(n);
+  });
+});
+</script>

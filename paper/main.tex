@@ -1,0 +1,50 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\usepackage{fontawesome5}
+\usepackage[inline]{enumitem}
+
+\usepackage{booktabs}    %
+\usepackage{subcaption}  %
+\usepackage[table]{xcolor} %
+
+\usepackage{cleveref}
+
+\begin{document}
+\title{A Scalable Matheuristic for Routing Capacity-Constrained Groundfish Surveys}
+\titlerunning{Groundfish Survey Routing with a Scalable Matheuristic}
+\author{
+Helga Ingimundardóttir\inst{1}\orcidID{0000-0002-2780-3546} \and 
+Margrét Vala Þórisdóttir\inst{1,2}\orcidID{0009-0006-1468-4003} \and 
+Bjarki Þór Elvarsson\inst{2}\orcidID{0000-0001-5855-1188} \and 
+Tómas Philip Rúnarsson\inst{1}\orcidID{0000-0002-1067-7694} 
+}
+\authorrunning{H. Ingimundardóttir et al.}
+\institute{University of Iceland, Reykjavík, Iceland \\
+\email{\{helgaingim,tpr\}@hi.is}\\
+\and
+Marine and Freshwater Research Institute, Hafnarfjörður, Iceland\\
+\email{\{margret.vala.thorisdottir,bjarki.elvarsson\}@hafogvatn.is}}
+\maketitle              %
+\input{sections/00_abstract}
+\input{sections/01_introduction} %
+\input{sections/02_groundfish} %
+\input{sections/03_mip_model} %
+\input{sections/04_matheuristic} %
+\input{sections/05_experimental_setup} %
+\input{sections/06_results} %
+\input{sections/07_conclusion} %
+\input{sections/08_credits} %
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

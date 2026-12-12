@@ -1,0 +1,30 @@
+\begin{algorithm}[t]
+\SetAlgoLined
+\caption{Optimize Boundary Capacity (C-MIP subroutine in MH)}
+\label{Alg:mh_optimize_boundary_capacity}
+\KwIn{Boundary $b$ between segments $S_L$ and $S_R$, boundary port $p$, capacity $C$, 
+      single-segment TSP limit $L_{1\text{seg}}$, two-segment C-MIP limit $L_{2\text{seg}}$}
+\KwOut{Updated segments $S_L', S_R'$ if improved; otherwise unchanged}
+
+\textbf{Boundary setup:}
+Set $S_{2\text{seg}} = S_L \cup S_R$\;
+
+Fix start and end nodes around $S_{2\text{seg}}$ and enforce exactly one visit to $p$\;
+
+Solve the two-segment C-MIP (\cref{Alg:MIP}) on $S_{2\text{seg}}$ with time limit $L_{2\text{seg}}$\;
+
+Extract tentative segments $S_L'$ and $S_R'$ from the resulting C-MIP tour\;
+
+Re-optimize each tentative segment using a directed segment-TSP with $L_{1\text{seg}}$\;
+
+\If{either segment-TSP fails}{
+    \Return no change\;
+}
+
+\If(improvement){$d(S_L') + d(S_R') < d(S_L) + d(S_R)$}{%
+    \Return updated segments $S_L', S_R'$\;
+}
+
+\Return no change\;
+
+\end{algorithm}

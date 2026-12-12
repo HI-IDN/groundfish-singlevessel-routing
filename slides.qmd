@@ -1,0 +1,176 @@
+---
+pagetitle: "A Scalable Matheuristic for Routing Capacity-Constrained Groundfish Surveys — slides"
+lang: en
+watermark: img/hi/hi_logo.svg
+favicon: img/hi/favicon.svg
+format:
+  haskoli-islands-revealjs:
+    logo: img/hi/hi_named_logo-en.svg
+    footer: "LION20, Milan · June 18, 2026"
+    css: styles/slides.css
+---
+
+## A Scalable Matheuristic for Routing<br>Capacity-Constrained Groundfish Surveys {.title-slide .deck-title background-image="slides-figs/ship.jpg" background-opacity="0.4"}
+
+Helga Ingimundardóttir, **Margrét Vala Þórisdóttir**,<br>
+Bjarki Þór Elvarsson, Tómas Philip Rúnarsson
+
+University of Iceland | Marine and Freshwater Research Institute
+
+LION20, Milan — June 18, 2026
+
+::: {.mfri}
+![](slides-figs/logo_ens.png){height="60"}
+:::
+
+::: {.photo-credit}
+Photo: © Marine and Freshwater Research Institute
+:::
+
+## The problem
+
+::: {.columns}
+::: {.column width="60%"}
+- **580 trawl stations** around Iceland to visit.
+- Mandatory port returns to unload catch.
+- The full MIP doesn't find a feasible solution in a week.
+:::
+
+::: {.column width="40%"}
+![](slides-figs/stations_2023spring.png){width="100%"}
+:::
+:::
+
+## Three sources of intractability
+
+- Capacity couples decisions globally
+    - Can't decide station order without knowing when the vessel fills up
+- Arcs are directional and the node count doubles
+    - Two tow endpoints per station, 580 stations become ~1200 nodes
+- Port returns are part of the routing structure
+    - Which port, how many visits and when are all part of the optimization
+
+## Background
+
+::: {.columns}
+::: {.column width="60%"}
+- Iceland's spring groundfish survey is critical for monitoring fish stock abundance and supporting sustainable fisheries management.
+- In our single-vessel case study: 580 stations, 23 candidate ports and a capacity of 45 tonnes.
+- Goal: minimize total transit distance while keeping every trip capacity-feasible.
+:::
+
+::: {.column width="40%"}
+![](slides-figs/troll.jpg){.tall}
+:::
+:::
+
+::: {.photo-credit}
+Photo: © Marine and Freshwater Research Institute
+:::
+
+## The key idea
+
+::: {.columns}
+::: {.column width="55%"}
+- Capacity forces the tour into segments separated by port calls.
+- Any segment between two port calls is independently capacity-feasible.
+- We can re-optimize across a single port-call boundary without breaking capacity feasibility anywhere else in the tour.
+:::
+
+::: {.column width="45%"}
+![](slides-figs/segmentation_map.png){width="100%"}
+:::
+:::
+
+## The capacitated MIP
+
+![](slides-figs/notation.svg){.notation}
+
+- Each node has one incoming and one outgoing arc
+- Exactly one of the two paired station arcs is used (sets towing direction)
+- Catch accumulates along the tour, propagated by flow variables
+- load $\leq C$ on every arc, resets to zero at ports
+
+## The algorithm
+
+::: {.columns}
+::: {.column width="55%"}
+- Start with a feasible route split by port calls, all boundaries marked active.
+- Sweep boundaries in tour order.
+- For each active boundary, solve a small C-MIP on the two adjacent segments (fixed endpoints, one forced port visit)
+- Accept if it shortens the route, mark neighboring boundaries active again.
+- Terminate when a full sweep finds no improvement.
+:::
+
+::: {.column width="45%"}
+![](slides-figs/fyrir.png){.half}
+
+![](slides-figs/efitr.png){.half}
+:::
+:::
+
+## Results
+
+- Improvement of 293.5 nm which is about 24-37 hours of steaming
+
+::: {.columns .routes}
+::: {.column width="50%"}
+**Initial route**<br>4335.18 nm
+
+![](slides-figs/before.svg){.route}
+:::
+
+::: {.column width="50%"}
+**Refined route**<br>4041.68 nm
+
+![](slides-figs/after.svg){.route}
+:::
+:::
+
+::: {.photo-caption}
+Each color is a capacity-feasible segment, red squares mark port calls.
+:::
+
+## Local refinement improves every starting route
+
+| **Starting route**   | **Initial route** | **Refined route** | **Reduction** |
+|:---------------------|------------------:|------------------:|--------------:|
+| Nearest neighbor     |         5500.3 nm |         4818.4 nm |         12.4% |
+| Cheapest insertion   |         5172.8 nm |         4675.2 nm |          9.6% |
+| Greedy edge          |         4859.0 nm |         4475.1 nm |          7.9% |
+| No-port TSP ordering |         4335.2 nm |         4041.7 nm |          6.8% |
+
+MH is a local improvement operator. Weak starts get bigger relative gains, strong starts get the best absolute routes.
+
+## Behavior
+
+::: {.columns}
+::: {.column width="60%"}
+![](slides-figs/refinement_sweep_A_transit_transparent.png){width="100%"}
+:::
+
+::: {.column width="40%"}
+- Most improvement occurs in the **first few sweeps**
+- Moderate local MIP limits often provide a good balance between runtime and solution quality
+- Longer limits can occasionally unlock further improvements
+:::
+:::
+
+## Takeaway and what's next
+
+- Full capacitated optimization is too large at survey scale.
+- Local MIP refinement at port-call boundaries is tractable and effective.
+- The method gives reproducible routes for operational planning and scenario comparison.
+
+**Future directions:**
+
+- Multi-vessel extension: two-level structure with cross-vessel transfers
+- Catch uncertainty: robust routes based on historical catch variability
+
+::: {.thanks}
+**Thank you!**
+:::
+
+::: {.mfri}
+![](slides-figs/logo_ens.png){height="60"}
+:::

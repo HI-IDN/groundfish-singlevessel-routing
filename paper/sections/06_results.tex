@@ -1,0 +1,69 @@
+\section{Results}\label{sec:results}
+\input{tables/tbl_exp_notation}
+    
+\paragraph{Baseline initialization quality.}
+Before evaluating MH performance, \cref{tab:variant-notation} reports the baseline distances produced by each initialization strategy. 
+The no-port column reports the underlying unconstrained ordering,
+while the with-port column reports the corresponding capacity-feasible segmentation.
+The four strategies yield markedly different starting qualities: NN produces the weakest port-feasible route (5500.29~nm), CI and GE give considerably stronger orderings, and the OPT initialization (obtained by solving the no-port directed TSP) achieves the strongest baseline (4335.18~nm) at the expense of a 3.5 hour preprocessing step. All strategies produce $N=13$ capacity-feasible segments. These differences frame the improvement potential under MH refinement.
+
+\input{tables/tbl_mh}
+
+\paragraph{MH performance under two-segment refinement.}
+\Cref{tab:results} summarizes MH performance across all four initialization strategies and multiple values of $L_{2\mathrm{seg}}$. 
+For each configuration, we report the number of refinement sweeps, total runtime, attempted and accepted boundary changes, station redistribution statistics (total, median, and maximum number of stations moved per pass), and the resulting final transit distance together with the absolute and relative improvement from the initial capacity-feasible solution.
+
+Repeated sweeps with segment re-optimization consistently improve the global route beyond the initial segmentation. Increasing $L_{2\mathrm{seg}}$ generally improves solution quality, particularly when moving from very small limits (10--30~s) to moderate limits around 60--180~s. Larger neighborhood limits can occasionally unlock substantially improved solutions, especially for stronger initializations such as OPT, but at considerably higher computational cost.
+
+\paragraph{Convergence and refinement behavior.}
+\Cref{fig:refinement_sweeps} illustrates refinement progress across successive sweeps for different MH configurations.
+Across all initialization strategies, most improvement occurs within the first few refinement sweeps, after which the solutions tend to stabilize. Larger values of $L_{2\mathrm{seg}}$ generally produce stronger refinements, particularly for weaker initialization strategies such as NN and CI, although the gains are not strictly monotonic.
+This suggests that most large-scale structural improvements are identified early, while later sweeps primarily refine segment boundaries locally.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{figs/refinement_sweep_A_transit}
+    \caption{Transit distance}
+    \label{fig:sweep:abs}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{figs/refinement_sweep_B_relative}
+    \caption{Relative improvement}
+    \label{fig:sweep:relative}
+  \end{subfigure}
+\caption{
+Refinement progress across sweeps for all MH configurations.}
+\label{fig:refinement_sweeps}
+\end{figure}
+
+\paragraph{Representative refinement behavior.}
+\Cref{fig:capmut_side_by_side} illustrates how relatively localized station redistribution between neighboring segments can produce meaningful global route improvements. In this MH-OPT example, only 127 stations (22\% of all stations) are reassigned during refinement, primarily near influential segment boundaries induced by capacity constraints and large catch accumulations.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.38\textwidth}
+    \resizebox{\textwidth}{!}{\input{figs/mh_phase1_600_A_before.tikz}}
+    \caption{Initial, 4335.18~nm}
+    \label{fig:capmut_init}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.38\textwidth}
+    \resizebox{\textwidth}{!}{\input{figs/mh_phase1_600_B_after.tikz}}
+    \caption{Refined, 4041.68~nm}
+    \label{fig:capmut_refined}
+  \end{subfigure}
+  \begin{subfigure}{0.23\textwidth}
+    \resizebox{\textwidth}{!}{\input{tables/mh_phase1_600_C_table}}
+    \caption{Redistribution}
+    \label{fig:capmut_tbl}
+  \end{subfigure}
+\caption{
+Representative refinement example:
+(a) segmented capacity-feasible route after port insertion;
+(b) optimized route; 
+(c) segment-level summary.
+} \label{fig:capmut_side_by_side}
+\end{figure}
+
+\paragraph{Best observed performance.}
+Across all runs, the best final plan achieves a final transit distance of 4041.68~nm. Relative to its initial segmented route, this corresponds to a reduction of 293.5~nm (6.8\%), equivalent to approximately 24--37 hours saved at realistic steaming speeds (8--12~kn).
