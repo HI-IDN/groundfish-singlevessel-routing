@@ -70,6 +70,9 @@ format:
       - text: Code and data
         icon: github
         href: https://github.com/HI-IDN/groundfish-singlevessel-routing
+      - text: Code archive (DOI)
+        icon: archive
+        href: https://doi.org/10.5281/zenodo.25105679
 ---
 
 ::: {.pub-note}
@@ -811,6 +814,7 @@ Uncertainty is a practical concern. Sailing times, service times, and realized c
 
 The complete implementation of this study and the 2023 survey data are openly
 available at <https://github.com/HI-IDN/groundfish-singlevessel-routing>.
+Release 1.0.0 of the code is archived on Zenodo at <https://doi.org/10.5281/zenodo.25105679>.
 
 # Disclosure of Interests {.unnumbered}
 
