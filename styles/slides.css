@@ -5,7 +5,7 @@
 .reveal section.deck-title p { font-size: 0.85em; }
 .reveal section > .photo-credit { position: absolute !important; right: 12px; bottom: 88px; font-size: 0.4em; }
 .reveal img.half { display: block; margin: 0 auto 8px; width: 260px; height: 260px; }
-.reveal img.notation { display: block; margin: 0 auto; max-height: 280px; }
+.reveal img.notation { display: block; margin: 0 auto 8px; height: 400px; width: auto; max-width: 100%; max-height: none; }
 .reveal .routes { text-align: center; }
 .reveal .thanks { text-align: center; color: var(--blue); margin-top: 1em; }
 
