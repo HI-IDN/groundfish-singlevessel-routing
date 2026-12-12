@@ -116,7 +116,7 @@ Improvement of 293.5 nm which is about 24-37 hours of steaming
 Each color is a capacity-feasible segment, red squares mark port calls.
 :::
 
-## Local refinement improves every starting route
+## Local refinement improves every starting route {.table-slide}
 
 | **Starting route**   | **Initial route** | **Refined route** | **Reduction** |
 |:---------------------|------------------:|------------------:|--------------:|
@@ -125,7 +125,9 @@ Each color is a capacity-feasible segment, red squares mark port calls.
 | Greedy edge          |         4859.0 nm |         4475.1 nm |          7.9% |
 | No-port TSP ordering |         4335.2 nm |         4041.7 nm |          6.8% |
 
+::: {.takeaway-box}
 MH is a local improvement operator. Weak starts get bigger relative gains, strong starts get the best absolute routes.
+:::
 
 ## Behavior
 

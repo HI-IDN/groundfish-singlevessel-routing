@@ -68,3 +68,8 @@
 .reveal section.problem-slide p, .reveal section.problem-slide a.lightbox { position: static; margin: 0; }
 /* Let the title credit reach into the margin */
 .reveal .slides section.deck-title { overflow: visible !important; }
+
+/* Callout under the results table */
+.reveal .takeaway-box { margin-top: 28px; padding: 16px 22px; background: #fff; border-left: 6px solid #2DD2C0; box-shadow: 0 4px 16px rgba(0, 15, 45, 0.15); }
+.reveal .takeaway-box p { margin: 0; font-size: 24px; }
+.reveal section.table-slide table { margin-top: 100px; }
