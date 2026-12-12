@@ -99,3 +99,7 @@
 /* Keywords as pills */
 .keyword-pills { display: flex; flex-wrap: wrap; gap: .4rem; }
 .keyword-pill { background: #2DD2C0; color: #10099F; border-radius: 999px; padding: .15rem .75rem; font-size: .8rem; font-weight: 500; }
+/* "Keywords" label on the same row as the pills */
+.quarto-title-block .keywords { display: flex; align-items: baseline; gap: .75rem; }
+.quarto-title-block .keywords .block-title { margin: 0; flex: none; }
+.quarto-title-block .keywords .keyword-pills { margin: 0; flex: 1; }
