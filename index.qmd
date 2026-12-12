@@ -74,8 +74,6 @@ format:
 ::: {.pub-note}
 Accepted at [LION 20, the Learning and Intelligent Optimization Conference](https://lion20.org/).
 Presented in Milan on June 18, 2026 by **Margrét Vala Þórisdóttir**.
-
-[Slides](slides.html) · [PDF (local copy)](paper.pdf) · [PDF at the conference site](https://lion20.org/papers/69.pdf) · [Code and data](https://github.com/HI-IDN/groundfish-singlevessel-routing)
 :::
 
 # Introduction
